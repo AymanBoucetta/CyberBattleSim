@@ -11,6 +11,10 @@ Fin de l'entraînement, évaluation stochastique, 10 épisodes par graine. Moyen
 | D0 | ppo | 0 % [0–0] | – | 202 ± 112 | 7.7 ± 6.0 | 5 | 6.1 min |
 | D0 | dqn | 0 % [0–0] | – | 0 ± 1 | 0.0 ± 0.0 | 5 | 5.7 min |
 | M1 | maskable-ppo | 38 % [16–60] | 355 ± 200 (5) | 1445 ± 70 | 44.1 ± 2.2 | 5 | 10.2 min |
+| M1 | maskable-ppo+best | 48 % [21–75] | 496 ± 91 (5) | 1484 ± 56 | 46.5 ± 12.1 | 5 | 18.7 min |
+| M1 | maskable-ppo+best+curr+stealth | 12 % [0–26] | 488 ± 364 (4) | 1513 ± 4 | 44.8 ± 2.5 | 5 | 18.3 min |
+| M1 | maskable-ppo+curr | 46 % [32–60] | 445 ± 104 (5) | 1462 ± 72 | 43.8 ± 5.1 | 5 | 12.5 min |
+| M1 | maskable-ppo+stealth | 8 % [0–18] | 392 ± 411 (3) | 1492 ± 60 | 47.8 ± 5.1 | 5 | 12.5 min |
 | M2 | maskable-ppo | 0 % [0–0] | – | 1512 ± 4 | 81.0 ± 11.7 | 5 | 9.7 min |
 | M3 | maskable-ppo | 4 % [0–11] | 343 ± 1207 (2) | 1508 ± 3 | 88.4 ± 13.3 | 5 | 9.7 min |
 

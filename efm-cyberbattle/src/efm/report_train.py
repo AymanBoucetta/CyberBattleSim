@@ -18,6 +18,20 @@ from efm.report import _fmt, load as load_baselines
 ALGOS = ["maskable-ppo", "ppo", "dqn"]
 DEFS = ["none", "D0", "M1", "M2", "M3"]
 COLORS = {"maskable-ppo": "#2a6fdb", "ppo": "#d9822b", "dqn": "#7a7a7a"}
+_PALETTE = ["#1f9d55", "#c2185b", "#8e44ad", "#16a085", "#e67e22", "#34495e"]
+
+
+def algos_in(rows: list) -> list:
+    """Algorithmes présents (base d'abord, puis les variantes de la phase 5 par ordre alphabétique)."""
+    names = {r["algo"] for r in rows}
+    return sorted(names, key=lambda a: (ALGOS.index(a) if a in ALGOS else len(ALGOS), a))
+
+
+def color(a: str, rows: list) -> str:
+    if a in COLORS:
+        return COLORS[a]
+    extra = [x for x in algos_in(rows) if x not in COLORS]
+    return _PALETTE[extra.index(a) % len(_PALETTE)]
 
 
 def load(paths: list) -> list:
@@ -63,7 +77,7 @@ def table(rows: list, baselines: dict) -> str:
     for preset, budget in sorted({(k[0], k[3]) for k in g}):
         out += [f"### {preset} : budget de {budget} pas", "", "| Défenseur | Algorithme | Succès | Pas jusqu'au but | Retour (hors bonus) | Machines réinstallées | Graines | Durée d'un run |", "|---|---|---|---|---|---|---|---|"]
         for d in DEFS:
-            for a in ALGOS:
+            for a in algos_in(rows):
                 if (preset, d, a, budget) not in g:
                     continue
                 s = summarize(g[(preset, d, a, budget)])
@@ -90,13 +104,13 @@ def figure(rows: list, out: Path, preset: str = "chain-4", budget: int = 100_000
 
     fig, axes = plt.subplots(1, len(DEFS), figsize=(3.6 * len(DEFS), 4), sharey=True, dpi=150)
     for ax, d in zip(axes, DEFS):
-        for a in ALGOS:
+        for a in algos_in(rows):
             c = curve(rows, preset, d, a, budget)
             if c is None:
                 continue
             xs, m, h = c
-            ax.plot(xs, 100 * m, marker="o", color=COLORS[a], label=a, lw=2)
-            ax.fill_between(xs, 100 * np.clip(m - h, 0, 1), 100 * np.clip(m + h, 0, 1), color=COLORS[a], alpha=0.15)
+            ax.plot(xs, 100 * m, marker="o", color=color(a, rows), label=a, lw=2)
+            ax.fill_between(xs, 100 * np.clip(m - h, 0, 1), 100 * np.clip(m + h, 0, 1), color=color(a, rows), alpha=0.15)
         ax.set_title("Sans défenseur" if d == "none" else f"Défenseur {d}")
         ax.set_xlabel("Pas d'entraînement")
         ax.set_ylim(-3, 103)
