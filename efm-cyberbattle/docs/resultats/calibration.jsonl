@@ -1,0 +1,81 @@
+{"agent": "cred-lookup", "defender": "P0.3c1f5", "seed": 0, "episodes": 10, "wins": 10, "n": 10, "steps": [106, 164, 278, 254, 342, 182, 192, 178, 99, 104], "reimages": 4.6, "seconds": 6.2}
+{"agent": "cred-lookup", "defender": "P0.3c1f3", "seed": 0, "episodes": 10, "wins": 10, "n": 10, "steps": [250, 173, 310, 126, 154, 249, 90, 703, 110, 655], "reimages": 12.9, "seconds": 8.2}
+{"agent": "cred-lookup", "defender": "P0.3c1f2", "seed": 0, "episodes": 10, "wins": 10, "n": 10, "steps": [279, 239, 243, 763, 247, 213, 211, 49, 245, 153], "reimages": 14.9, "seconds": 8.5}
+{"agent": "cred-lookup", "defender": "P0.3c2f5", "seed": 0, "episodes": 10, "wins": 10, "n": 10, "steps": [287, 501, 108, 29, 202, 160, 477, 212, 288, 180], "reimages": 11.3, "seconds": 8.2}
+{"agent": "cred-lookup", "defender": "P0.3c2f3", "seed": 0, "episodes": 10, "wins": 10, "n": 10, "steps": [923, 856, 485, 286, 612, 692, 899, 728, 449, 478], "reimages": 47.9, "seconds": 17.3}
+{"agent": "cred-lookup", "defender": "P0.3c2f2", "seed": 0, "episodes": 10, "wins": 8, "n": 10, "steps": [939, 447, 911, 299, 717, 293, 231, 915], "reimages": 60.3, "seconds": 17.4}
+{"agent": "cred-lookup", "defender": "P0.3c3f5", "seed": 0, "episodes": 10, "wins": 8, "n": 10, "steps": [427, 83, 566, 242, 882, 387, 525, 662], "reimages": 39.7, "seconds": 15.5}
+{"agent": "cred-lookup", "defender": "P0.3c3f3", "seed": 0, "episodes": 10, "wins": 6, "n": 10, "steps": [325, 374, 524, 322, 731, 662], "reimages": 62.9, "seconds": 18.2}
+{"agent": "cred-lookup", "defender": "P0.5c1f5", "seed": 0, "episodes": 10, "wins": 10, "n": 10, "steps": [122, 90, 197, 236, 84, 88, 325, 757, 193, 383], "reimages": 9.8, "seconds": 6.2}
+{"agent": "cred-lookup", "defender": "P0.5c1f3", "seed": 0, "episodes": 10, "wins": 10, "n": 10, "steps": [407, 713, 592, 332, 178, 521, 534, 87, 887, 395], "reimages": 28.2, "seconds": 12.5}
+{"agent": "cred-lookup", "defender": "P0.3c3f2", "seed": 0, "episodes": 10, "wins": 4, "n": 10, "steps": [855, 839, 605, 929], "reimages": 103.8, "seconds": 23.7}
+{"agent": "cred-lookup", "defender": "P0.5c1f2", "seed": 0, "episodes": 10, "wins": 10, "n": 10, "steps": [197, 541, 509, 399, 175, 629, 730, 850, 459, 189], "reimages": 36.9, "seconds": 12.5}
+{"agent": "cred-lookup", "defender": "P0.5c2f5", "seed": 0, "episodes": 10, "wins": 6, "n": 10, "steps": [574, 279, 157, 162, 78, 724], "reimages": 46.1, "seconds": 17.5}
+{"agent": "cred-lookup", "defender": "P0.5c2f3", "seed": 0, "episodes": 10, "wins": 5, "n": 10, "steps": [680, 503, 937, 818, 493], "reimages": 82.1, "seconds": 23.0}
+{"agent": "cred-lookup", "defender": "P0.5c2f2", "seed": 0, "episodes": 10, "wins": 2, "n": 10, "steps": [995, 237], "reimages": 99.7, "seconds": 29.2}
+{"agent": "cred-lookup", "defender": "P0.5c3f5", "seed": 0, "episodes": 10, "wins": 5, "n": 10, "steps": [379, 263, 417, 316, 927], "reimages": 66.9, "seconds": 19.4}
+{"agent": "cred-lookup", "defender": "P0.5c3f3", "seed": 0, "episodes": 10, "wins": 2, "n": 10, "steps": [650, 526], "reimages": 103.1, "seconds": 27.0}
+{"agent": "cred-lookup", "defender": "P0.5c3f2", "seed": 0, "episodes": 10, "wins": 1, "n": 10, "steps": [711], "reimages": 118.3, "seconds": 28.9}
+{"agent": "cred-lookup", "defender": "P0.7c1f5", "seed": 0, "episodes": 10, "wins": 10, "n": 10, "steps": [363, 297, 525, 370, 149, 627, 157, 394, 432, 582], "reimages": 21.9, "seconds": 12.5}
+{"agent": "cred-lookup", "defender": "P0.7c1f3", "seed": 0, "episodes": 10, "wins": 9, "n": 10, "steps": [329, 531, 488, 407, 910, 338, 601, 722, 227], "reimages": 44.9, "seconds": 15.3}
+{"agent": "cred-lookup", "defender": "P0.7c1f2", "seed": 0, "episodes": 10, "wins": 5, "n": 10, "steps": [228, 802, 941, 885, 793], "reimages": 83.3, "seconds": 22.2}
+{"agent": "cred-lookup", "defender": "P0.7c2f5", "seed": 0, "episodes": 10, "wins": 7, "n": 10, "steps": [868, 932, 249, 511, 153, 119, 622], "reimages": 60.8, "seconds": 15.6}
+{"agent": "cred-lookup", "defender": "P0.7c2f3", "seed": 0, "episodes": 10, "wins": 1, "n": 10, "steps": [782], "reimages": 103.9, "seconds": 22.8}
+{"agent": "cred-lookup", "defender": "P0.7c2f2", "seed": 0, "episodes": 10, "wins": 0, "n": 10, "steps": [], "reimages": 106.2, "seconds": 23.4}
+{"agent": "cred-lookup", "defender": "P0.7c3f5", "seed": 0, "episodes": 10, "wins": 3, "n": 10, "steps": [783, 628, 834], "reimages": 96.4, "seconds": 22.3}
+{"agent": "cred-lookup", "defender": "P0.7c3f3", "seed": 0, "episodes": 10, "wins": 0, "n": 10, "steps": [], "reimages": 111.1, "seconds": 24.1}
+{"agent": "cred-lookup", "defender": "P0.3c1f5", "seed": 1, "episodes": 10, "wins": 10, "n": 10, "steps": [151, 57, 196, 81, 170, 161, 481, 282, 153, 101], "reimages": 4.6, "seconds": 4.5}
+{"agent": "cred-lookup", "defender": "P0.3c1f3", "seed": 1, "episodes": 10, "wins": 10, "n": 10, "steps": [449, 101, 829, 422, 237, 211, 118, 146, 815, 349], "reimages": 17.3, "seconds": 9.6}
+{"agent": "cred-lookup", "defender": "P0.7c3f2", "seed": 0, "episodes": 10, "wins": 0, "n": 10, "steps": [], "reimages": 119.5, "seconds": 23.4}
+{"agent": "cred-lookup", "defender": "P0.3c2f5", "seed": 1, "episodes": 10, "wins": 10, "n": 10, "steps": [667, 284, 770, 269, 484, 364, 508, 145, 372, 232], "reimages": 21.3, "seconds": 10.1}
+{"agent": "cred-lookup", "defender": "P0.3c1f2", "seed": 1, "episodes": 10, "wins": 10, "n": 10, "steps": [851, 349, 301, 204, 977, 571, 199, 186, 771, 653], "reimages": 31.1, "seconds": 12.9}
+{"agent": "cred-lookup", "defender": "P0.3c2f3", "seed": 1, "episodes": 10, "wins": 9, "n": 10, "steps": [197, 356, 253, 311, 168, 253, 140, 337, 536], "reimages": 24.5, "seconds": 9.6}
+{"agent": "cred-lookup", "defender": "P0.3c2f2", "seed": 1, "episodes": 10, "wins": 7, "n": 10, "steps": [183, 521, 400, 907, 573, 531, 631], "reimages": 63.0, "seconds": 17.4}
+{"agent": "cred-lookup", "defender": "P0.3c3f5", "seed": 1, "episodes": 10, "wins": 8, "n": 10, "steps": [481, 287, 295, 221, 349, 532, 433, 169], "reimages": 30.9, "seconds": 11.6}
+{"agent": "cred-lookup", "defender": "P0.3c3f3", "seed": 1, "episodes": 10, "wins": 7, "n": 10, "steps": [410, 191, 731, 928, 764, 439, 761], "reimages": 64.6, "seconds": 18.4}
+{"agent": "cred-lookup", "defender": "P0.3c3f2", "seed": 1, "episodes": 10, "wins": 4, "n": 10, "steps": [943, 682, 618, 579], "reimages": 88.9, "seconds": 21.3}
+{"agent": "cred-lookup", "defender": "P0.5c1f5", "seed": 1, "episodes": 10, "wins": 10, "n": 10, "steps": [436, 434, 244, 87, 452, 227, 319, 427, 622, 442], "reimages": 14.9, "seconds": 9.1}
+{"agent": "cred-lookup", "defender": "P0.5c1f3", "seed": 1, "episodes": 10, "wins": 10, "n": 10, "steps": [467, 63, 402, 785, 773, 431, 281, 212, 282, 322], "reimages": 23.2, "seconds": 10.2}
+{"agent": "cred-lookup", "defender": "P0.5c1f2", "seed": 1, "episodes": 10, "wins": 9, "n": 10, "steps": [887, 869, 347, 413, 711, 387, 559, 929, 387], "reimages": 54.4, "seconds": 16.5}
+{"agent": "cred-lookup", "defender": "P0.5c2f5", "seed": 1, "episodes": 10, "wins": 9, "n": 10, "steps": [366, 74, 692, 293, 417, 441, 747, 107, 169], "reimages": 29.9, "seconds": 11.0}
+{"agent": "cred-lookup", "defender": "P0.5c2f3", "seed": 1, "episodes": 10, "wins": 4, "n": 10, "steps": [748, 548, 929, 233], "reimages": 80.8, "seconds": 22.5}
+{"agent": "cred-lookup", "defender": "P0.5c2f2", "seed": 1, "episodes": 10, "wins": 1, "n": 10, "steps": [711], "reimages": 108.4, "seconds": 24.1}
+{"agent": "cred-lookup", "defender": "P0.5c3f5", "seed": 1, "episodes": 10, "wins": 5, "n": 10, "steps": [509, 892, 249, 743, 247], "reimages": 68.7, "seconds": 19.2}
+{"agent": "cred-lookup", "defender": "P0.5c3f3", "seed": 1, "episodes": 10, "wins": 1, "n": 10, "steps": [665], "reimages": 112.5, "seconds": 26.5}
+{"agent": "cred-lookup", "defender": "P0.7c1f5", "seed": 1, "episodes": 10, "wins": 10, "n": 10, "steps": [562, 292, 347, 156, 273, 424, 492, 577, 333, 199], "reimages": 20.1, "seconds": 9.7}
+{"agent": "cred-lookup", "defender": "P0.5c3f2", "seed": 1, "episodes": 10, "wins": 0, "n": 10, "steps": [], "reimages": 118.0, "seconds": 26.8}
+{"agent": "cred-lookup", "defender": "P0.7c1f3", "seed": 1, "episodes": 10, "wins": 9, "n": 10, "steps": [428, 635, 313, 428, 379, 741, 557, 221, 475], "reimages": 41.3, "seconds": 13.0}
+{"agent": "cred-lookup", "defender": "P0.7c1f2", "seed": 1, "episodes": 10, "wins": 6, "n": 10, "steps": [817, 743, 781, 739, 579, 289], "reimages": 80.8, "seconds": 22.4}
+{"agent": "cred-lookup", "defender": "P0.7c2f5", "seed": 1, "episodes": 10, "wins": 6, "n": 10, "steps": [368, 518, 636, 802, 299, 717], "reimages": 67.6, "seconds": 18.4}
+{"agent": "cred-lookup", "defender": "P0.7c2f3", "seed": 1, "episodes": 10, "wins": 5, "n": 10, "steps": [589, 359, 605, 491, 410], "reimages": 80.1, "seconds": 21.0}
+{"agent": "cred-lookup", "defender": "P0.7c2f2", "seed": 1, "episodes": 10, "wins": 0, "n": 10, "steps": [], "reimages": 109.4, "seconds": 23.5}
+{"agent": "cred-lookup", "defender": "P0.7c3f5", "seed": 1, "episodes": 10, "wins": 3, "n": 10, "steps": [727, 744, 717], "reimages": 97.0, "seconds": 26.2}
+{"agent": "cred-lookup", "defender": "P0.7c3f3", "seed": 1, "episodes": 10, "wins": 0, "n": 10, "steps": [], "reimages": 118.3, "seconds": 25.2}
+{"agent": "cred-lookup", "defender": "P0.3c1f5", "seed": 2, "episodes": 10, "wins": 10, "n": 10, "steps": [192, 269, 82, 193, 131, 132, 162, 182, 79, 133], "reimages": 3.9, "seconds": 4.3}
+{"agent": "cred-lookup", "defender": "P0.3c1f3", "seed": 2, "episodes": 10, "wins": 10, "n": 10, "steps": [293, 242, 165, 437, 491, 126, 207, 233, 809, 267], "reimages": 14.5, "seconds": 8.7}
+{"agent": "cred-lookup", "defender": "P0.7c3f2", "seed": 1, "episodes": 10, "wins": 0, "n": 10, "steps": [], "reimages": 119.6, "seconds": 25.9}
+{"agent": "cred-lookup", "defender": "P0.3c1f2", "seed": 2, "episodes": 10, "wins": 10, "n": 10, "steps": [418, 614, 139, 728, 465, 443, 511, 354, 702, 147], "reimages": 28.1, "seconds": 14.9}
+{"agent": "cred-lookup", "defender": "P0.3c2f5", "seed": 2, "episodes": 10, "wins": 10, "n": 10, "steps": [478, 274, 212, 158, 200, 232, 612, 232, 71, 318], "reimages": 13.0, "seconds": 7.7}
+{"agent": "cred-lookup", "defender": "P0.3c2f3", "seed": 2, "episodes": 10, "wins": 10, "n": 10, "steps": [332, 400, 806, 247, 577, 269, 196, 712, 428, 959], "reimages": 37.7, "seconds": 14.2}
+{"agent": "cred-lookup", "defender": "P0.3c3f5", "seed": 2, "episodes": 10, "wins": 9, "n": 10, "steps": [173, 937, 192, 232, 97, 234, 442, 402, 58], "reimages": 24.8, "seconds": 9.9}
+{"agent": "cred-lookup", "defender": "P0.3c2f2", "seed": 2, "episodes": 10, "wins": 8, "n": 10, "steps": [675, 943, 547, 677, 817, 817, 499, 798], "reimages": 72.6, "seconds": 22.1}
+{"agent": "cred-lookup", "defender": "P0.3c3f3", "seed": 2, "episodes": 10, "wins": 9, "n": 10, "steps": [782, 245, 752, 757, 680, 743, 76, 442, 269], "reimages": 52.6, "seconds": 16.0}
+{"agent": "cred-lookup", "defender": "P0.5c1f5", "seed": 2, "episodes": 10, "wins": 10, "n": 10, "steps": [287, 132, 378, 113, 121, 559, 144, 112, 247, 344], "reimages": 11.0, "seconds": 6.3}
+{"agent": "cred-lookup", "defender": "P0.3c3f2", "seed": 2, "episodes": 10, "wins": 4, "n": 10, "steps": [999, 620, 539, 511], "reimages": 94.9, "seconds": 23.7}
+{"agent": "cred-lookup", "defender": "P0.5c1f3", "seed": 2, "episodes": 10, "wins": 10, "n": 10, "steps": [335, 340, 572, 782, 833, 289, 175, 751, 259, 134], "reimages": 28.7, "seconds": 11.7}
+{"agent": "cred-lookup", "defender": "P0.5c1f2", "seed": 2, "episodes": 10, "wins": 8, "n": 10, "steps": [425, 864, 613, 207, 873, 377, 517, 571], "reimages": 56.6, "seconds": 18.0}
+{"agent": "cred-lookup", "defender": "P0.5c2f5", "seed": 2, "episodes": 10, "wins": 9, "n": 10, "steps": [805, 387, 367, 395, 597, 137, 202, 492, 580], "reimages": 36.8, "seconds": 14.2}
+{"agent": "cred-lookup", "defender": "P0.5c2f3", "seed": 2, "episodes": 10, "wins": 5, "n": 10, "steps": [945, 737, 764, 449, 517], "reimages": 81.9, "seconds": 25.0}
+{"agent": "cred-lookup", "defender": "P0.5c2f2", "seed": 2, "episodes": 10, "wins": 3, "n": 10, "steps": [508, 688, 393], "reimages": 103.0, "seconds": 25.1}
+{"agent": "cred-lookup", "defender": "P0.5c3f5", "seed": 2, "episodes": 10, "wins": 9, "n": 10, "steps": [243, 377, 712, 653, 668, 614, 708, 528, 979], "reimages": 60.2, "seconds": 18.9}
+{"agent": "cred-lookup", "defender": "P0.5c3f3", "seed": 2, "episodes": 10, "wins": 3, "n": 10, "steps": [554, 977, 854], "reimages": 107.0, "seconds": 32.2}
+{"agent": "cred-lookup", "defender": "P0.7c1f5", "seed": 2, "episodes": 10, "wins": 10, "n": 10, "steps": [560, 839, 331, 287, 397, 273, 105, 132, 376, 382], "reimages": 20.7, "seconds": 10.7}
+{"agent": "cred-lookup", "defender": "P0.5c3f2", "seed": 2, "episodes": 10, "wins": 0, "n": 10, "steps": [], "reimages": 115.6, "seconds": 32.6}
+{"agent": "cred-lookup", "defender": "P0.7c1f3", "seed": 2, "episodes": 10, "wins": 7, "n": 10, "steps": [221, 471, 509, 365, 719, 608, 577], "reimages": 53.9, "seconds": 16.5}
+{"agent": "cred-lookup", "defender": "P0.7c1f2", "seed": 2, "episodes": 10, "wins": 6, "n": 10, "steps": [563, 392, 671, 275, 503, 256], "reimages": 67.5, "seconds": 18.6}
+{"agent": "cred-lookup", "defender": "P0.7c2f5", "seed": 2, "episodes": 10, "wins": 7, "n": 10, "steps": [388, 874, 883, 429, 317, 469, 632], "reimages": 61.6, "seconds": 18.6}
+{"agent": "cred-lookup", "defender": "P0.7c2f3", "seed": 2, "episodes": 10, "wins": 1, "n": 10, "steps": [569], "reimages": 105.8, "seconds": 26.4}
+{"agent": "cred-lookup", "defender": "P0.7c2f2", "seed": 2, "episodes": 10, "wins": 0, "n": 10, "steps": [], "reimages": 117.5, "seconds": 30.1}
+{"agent": "cred-lookup", "defender": "P0.7c3f5", "seed": 2, "episodes": 10, "wins": 4, "n": 10, "steps": [817, 823, 665, 487], "reimages": 96.3, "seconds": 28.5}
+{"agent": "cred-lookup", "defender": "P0.7c3f3", "seed": 2, "episodes": 10, "wins": 1, "n": 10, "steps": [863], "reimages": 119.4, "seconds": 32.4}
+{"agent": "cred-lookup", "defender": "P0.7c3f2", "seed": 2, "episodes": 10, "wins": 0, "n": 10, "steps": [], "reimages": 128.5, "seconds": 29.3}

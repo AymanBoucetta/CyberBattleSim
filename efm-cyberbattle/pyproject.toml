@@ -1,0 +1,29 @@
+[project]
+name = "efm-cyberbattle"
+version = "0.1.0"
+description = "EFM ISMAGI - attaquant RL puissant et robuste sur CyberBattleSim"
+readme = "README.md"
+requires-python = ">=3.10,<3.11"
+dependencies = [
+    "cyberbattlesim",
+    "stable-baselines3",
+    "sb3-contrib",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+# CyberBattleSim reste une dépendance FIGÉE à un commit précis : on ne modifie jamais son code.
+[tool.uv.sources]
+cyberbattlesim = { git = "https://github.com/microsoft/CyberBattleSim", rev = "aebf185ab0a7515f983ee696cb7b71d3fdcd107f" }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/efm"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: tests plus longs (entraînement de fumée)"]
