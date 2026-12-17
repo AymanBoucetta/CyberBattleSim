@@ -16,6 +16,7 @@ Règle : on note ici ce qui est fait, ce qui est décidé, et surtout **ce qui a
 - **Phase 5, ablation 1.** `+best` 48 %, `+curr` 46 % (non significatifs), `+stealth` à 10 : 8 % (nettement pire).
 - **Phase 5b (115 entraînements).** Réglage des hyperparamètres : MaskablePPO contre M1 passe de **37 % à 84 %** sur 10 graines de test (p = 1,4e-5). Validation 97,5 % contre test 84 % : malédiction du gagnant d'environ 13 points. Curriculum sans effet sur 10 graines (41 %), furtivité sans effet à 0,1 et 1, néfaste à 10. Voir `phases/phase-5-innovations/README.md`.
 - **Phase 5c (20 entraînements, 135 au total).** Les réglages trouvés contre M1 ne se transfèrent pas : M2 0 % → 10 % (p = 0,09, non significatif), M3 4 % → 2 %, D1 0 % partout (agent scripté compris). Réglages propres à M1 ou budget trop court : non départagé.
+- **Phase 5d (5 entraînements, 140 au total).** `+hp` contre M2 à 500 000 pas : 6 % (référence 14 %, p = 0,56). Pic précoce à 10 % puis effondrement sur 4 graines sur 5. Le budget plus long n'aide pas : hypothèse « budget trop court » écartée.
 
 ## Choix faits sans mesure (à justifier ou à tester)
 | Choix | Valeur | Où |

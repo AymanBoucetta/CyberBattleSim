@@ -99,7 +99,9 @@ Objectif du projet : entraîner un attaquant par apprentissage par renforcement 
 
 **Transfert (phase 5c, 5 graines).** Les réglages trouvés contre M1 ne tiennent pas face aux défenseurs plus forts : M2 0 % → 10 % (p = 0,09, non significatif ; agent scripté 47 %), M3 4 % → 2 %, D1 0 % pour tous.
 
-**Limites.** Réglage fait sur M1 et `chain-4` seulement, et il ne se transfère pas ; pas d'ablation par hyperparamètre ; réglages propres à M1 ou budget trop court : non départagé.
+**Budget plus long (phase 5d).** `+hp` contre M2 à 500 000 pas : 6 % (référence 14 %, p = 0,56), avec un pic à 10 % puis un effondrement. Un budget plus long n'aide pas.
+
+**Limites.** Réglage fait sur M1 et `chain-4` seulement, et il ne se transfère pas ; pas d'ablation par hyperparamètre ; M2 demande sans doute un réglage propre ou une autre architecture (non testé).
 
 Détails : `phases/phase-5-innovations/README.md`.
 

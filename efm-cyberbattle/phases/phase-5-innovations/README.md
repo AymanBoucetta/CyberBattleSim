@@ -83,8 +83,28 @@ Courbes moyennes de `+hp` (25k, 50k, 75k, 100k pas) : M2 0 %, 4 %, 8 %, 10 % ; M
 - `+hp` subit autant ou plus de réinstallations par épisode (M2 82,5 contre 81,0 ; M3 103,9 contre 88,4 ; D1 129,1 contre 112,7).
 - Deux explications possibles, **non départagées** : (1) les réglages sont propres à M1 ; (2) 100 000 pas ne suffisent pas face à un défenseur plus fort. Les tester demande soit un réglage contre M2, soit un budget de 500 000 pas.
 
+## Phase 5d : un budget plus long suffit-il contre M2 ? (5 entraînements de plus, 140 au total)
+
+`+hp` (réglages de l'essai 22) contre M2, 5 graines, **500 000 pas**, 8 points d'évaluation. Référence : MaskablePPO par défaut à 500 000 pas (phase 4).
+
+| Variante contre M2 | 100 000 pas | 500 000 pas | Par graine à 500k (sur 10) |
+|---|---|---|---|
+| Référence | 0 % | 14 % [0, 46] | 0, 1, 0, 6, 0 |
+| `+hp` | 10 % [0, 22] | 6 % [0, 23] | 0, 0, 0, 0, 3 |
+
+`+hp` contre référence à 500k : Welch p = 0,56, Mann-Whitney p = 0,61. `+hp` à 500k contre `+hp` à 100k : p = 0,61.
+
+Courbe moyenne de `+hp` (62,5k → 500k) : 10 %, 6 %, 4 %, 2 %, 0 %, 2 %, 2 %, 6 %. Quatre graines sur cinq tombent à 0 % dès 250 000 pas ; une seule remonte à 3/10 en fin de course.
+
+**Lecture.**
+- **Allonger le budget n'aide pas.** Rien ne dépasse les 10 % atteints à 100 000 pas, et l'agent réglé ne fait pas mieux que la référence.
+- **Le schéma est celui de la phase 4 contre M1** : un pic précoce puis un effondrement. C'est cohérent avec l'hypothèse de non-stationnarité, sans la prouver.
+- **L'hypothèse « budget trop court » est donc écartée** pour ces réglages. Reste : les réglages sont propres à M1, ou M2 demande autre chose qu'un réglage d'hyperparamètres (mémoire, observation plus riche, autre algorithme).
+- Les épisodes réussis à 500 000 pas sont très courts (13 à 14 pas en moyenne) : quand l'agent gagne, il gagne vite, ce qui suggère une stratégie rapide qui marche parfois, pas une adaptation au défenseur. Simple observation, non testée.
+
 ## Ce qui reste ouvert
-- Départager les deux explications de la phase 5c : `+hp` contre M2 à 500 000 pas, et/ou un réglage fait contre M2.
+- Réglage d'hyperparamètres fait directement contre M2 (le budget plus long est écarté par la phase 5d).
+- Piste d'architecture : politique récurrente (RecurrentPPO) pour faire face au défenseur qui change l'environnement.
 - Ablation par hyperparamètre (n_steps, gamma, gae_lambda) pour savoir ce qui compte.
 - Réglages trouvés sur M1 seulement : la phase 5c montre qu'ils ne valent pas pour M2 et M3 à 100 000 pas.
 - DQN n'a jamais été réglé.

@@ -102,8 +102,10 @@ def figure(rows: list, out: Path, preset: str = "chain-4", budget: int = 100_000
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    fig, axes = plt.subplots(1, len(DEFS), figsize=(3.6 * len(DEFS), 4), sharey=True, dpi=150)
-    for ax, d in zip(axes, DEFS):
+    defs = [d for d in DEFS if any(r["preset"] == preset and r["defender"] == d and r["timesteps"] == budget for r in rows)] or DEFS
+    fig, axes = plt.subplots(1, len(defs), figsize=(3.6 * len(defs), 4), sharey=True, dpi=150, squeeze=False)
+    axes = axes[0]
+    for ax, d in zip(axes, defs):
         for a in algos_in(rows):
             c = curve(rows, preset, d, a, budget)
             if c is None:

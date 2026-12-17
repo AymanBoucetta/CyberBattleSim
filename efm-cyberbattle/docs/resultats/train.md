@@ -38,6 +38,7 @@ Fin de l'entraînement, évaluation stochastique, 10 épisodes par graine. Moyen
 | none | dqn | 0 % [0–0] | – | 1 ± 1 | 0.0 ± 0.0 | 5 | 28.3 min |
 | M1 | maskable-ppo | 20 % [0–50] | 38 ± 70 (3) | 1351 ± 342 | 25.5 ± 16.9 | 5 | 47.8 min |
 | M2 | maskable-ppo | 14 % [0–46] | 14 ± 3 (2) | 1374 ± 340 | 36.5 ± 17.5 | 5 | 47.6 min |
+| M2 | maskable-ppo+hp | 6 % [0–23] | 13 (1) | 1462 ± 175 | 42.9 ± 17.3 | 5 | 48.6 min |
 
 #### Pour comparer : agents de référence du dépôt (chain-4, budget : 20 épisodes d'entraînement)
 
