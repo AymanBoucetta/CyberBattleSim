@@ -6,15 +6,19 @@ from efm.envs import make_env
 from efm.evaluate import greedy_connect_policy
 
 
-def _env(max_steps=60):
+def _env(max_steps=60, firewall=True):
     rng = np.random.default_rng(0)
-    return DefenderEnv(lambda o, m: greedy_connect_policy(o, m, rng), "chain-4", max_steps=max_steps)
+    return DefenderEnv(lambda o, m: greedy_connect_policy(o, m, rng), "chain-4", max_steps=max_steps, firewall=firewall)
 
 
 def test_action_space_and_partial_observation():
     env = _env()
     obs, _ = env.reset(seed=0)
     assert len(env.core.actions) == 51 and env.core.actions[0] == ("noop",)
+    small = _env(firewall=False)
+    o, _ = small.reset(seed=0)
+    assert len(small.core.actions) == 11 and {a[0] for a in small.core.actions} == {"noop", "scan", "reimage"}
+    assert o.shape == (27,)
     assert obs.shape == env.observation_space.shape and obs.min() >= 0 and obs.max() <= 1
     assert env.action_masks()[0]  # « rien » est toujours permis
 
@@ -48,3 +52,13 @@ def test_policy_defender_plugs_into_the_attacker_env():
     for _ in range(5):
         env.step(int(np.flatnonzero(env.action_masks())[0]))
     assert d.core is not None and d.core.t == 5 and d.pop_reimage_events() == 0
+
+
+def test_scripted_and_noop_references_run_through_the_evaluator():
+    from efm.blue import make_scan_reimage_policy
+    from efm.run_blue import evaluate
+
+    env = _env(max_steps=40, firewall=False)
+    r = evaluate(env, make_scan_reimage_policy(env.core.actions), seed=0, episodes=2)
+    assert set(r) == {"attacker_win", "return", "availability", "reimages", "false_positives", "steps"}
+    assert r["false_positives"] == 0  # le scripté ne réimage que sur alerte, et il n'y a pas de fausse alerte

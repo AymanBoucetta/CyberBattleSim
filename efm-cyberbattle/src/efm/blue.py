@@ -1,7 +1,9 @@
 """Phase 6 : défenseur appris (« bleu ») branché sur CyberBattleSim sans modifier son code.
 
-Conception (validée, voir docs/audit_defenseur.md) :
-  - Actions : rien, scanner un nœud, réimager un nœud, bloquer / rouvrir un port en entrée, arrêter / relancer un service.
+Conception (voir docs/audit_defenseur.md) :
+  - Actions par défaut : rien, scanner un nœud, réimager un nœud. Avec firewall=True s'ajoutent bloquer / rouvrir un port
+    en entrée et arrêter / relancer un service ; mais sur chain-4 et toyctf-small, bloquer UN port d'entrée arrête
+    l'attaquant pour toujours (audit, section 8) : le jeu devient trivial, d'où le défaut sans pare-feu.
     Une action par pas de l'attaquant. Masque des actions valides (MaskablePPO, comme l'attaquant).
   - Observation PARTIELLE : jamais la vérité terrain. Le défenseur ne sait qu'un nœud est compromis que si l'un de SES
     scans l'a détecté (probabilité DETECT_PROB, pas de faux positif, comme le défenseur natif).
@@ -38,6 +40,7 @@ OWNED_COST = 2.0  # par nœud compromis et par pas
 TP_REWARD = 10.0  # réimage d'un nœud réellement compromis
 FP_COST = 8.0  # réimage d'un nœud sain
 SLA_COST = 10.0  # par pas, multiplié par la perte de disponibilité (0 à 1)
+REWARD_SCALE = 0.01  # l'apprentissage voit la récompense x 0,01 (ordres de grandeur ~1) ; les rapports gardent l'échelle brute
 REIMAGE_STEPS = DefenderAgentActions.REIMAGING_DURATION + 1  # 16 pas mesurés (voir l'audit)
 
 KINDS = ("noop", "scan", "reimage", "block", "unblock", "stop", "start")
@@ -76,6 +79,7 @@ class BlueCore:
     max_steps: int = 1000
     detect_prob: float = DETECT_PROB
     seed: Optional[int] = None
+    firewall: bool = False
     nodes: List[str] = field(init=False)
     actions: List[Tuple] = field(init=False)
 
@@ -85,12 +89,14 @@ class BlueCore:
         acts: List[Tuple] = [("noop",)]
         acts += [("scan", n) for n in self.nodes]
         acts += [("reimage", n) for n in self.nodes]
-        for kind in ("block", "unblock", "stop", "start"):
-            acts += [(kind, n, p) for n in self.nodes for p in self.ports[n]]
+        if self.firewall:
+            for kind in ("block", "unblock", "stop", "start"):
+                acts += [(kind, n, p) for n in self.nodes for p in self.ports[n]]
         self.actions = acts
         self.rng = np.random.default_rng(self.seed)
         self._actuator: Optional[DefenderAgentActions] = None
-        self.obs_size = len(self.nodes) * 5 + sum(len(p) * 2 for p in self.ports.values()) + 2
+        port_feats = sum(len(p) * 2 for p in self.ports.values()) if self.firewall else 0
+        self.obs_size = len(self.nodes) * 5 + port_feats + 2
         self.reset(self.environment)
 
     # --- épisode ---------------------------------------------------------------------------------------------
@@ -136,7 +142,7 @@ class BlueCore:
             obs += [float(node.status == model.MachineStatus.Running), self.alert[n],
                     self._age(self.last_scan[n]), self._age(self.last_alert[n]),
                     self._reimage_left(n)]
-        for n in self.nodes:
+        for n in (self.nodes if self.firewall else []):
             node = env.get_node(n)
             for p in self.ports[n]:
                 svc = next(s for s in node.services if s.name == p)
@@ -216,13 +222,14 @@ class PolicyDefender(DefenderAgent):
     l'évaluation de l'attaquant. Se réinitialise seul à chaque nouvel épisode (t == 1)."""
 
     def __init__(self, policy: Callable[[np.ndarray, np.ndarray], int], max_steps: int = 1000,
-                 detect_prob: float = DETECT_PROB, seed: Optional[int] = None):
+                 detect_prob: float = DETECT_PROB, seed: Optional[int] = None, firewall: bool = False):
         self.policy, self.max_steps, self.detect_prob, self.seed = policy, max_steps, detect_prob, seed
+        self.firewall = firewall
         self.core: Optional[BlueCore] = None
 
     def step(self, environment, actions, t: int):
         if self.core is None:
-            self.core = BlueCore(environment, self.max_steps, self.detect_prob, self.seed)
+            self.core = BlueCore(environment, self.max_steps, self.detect_prob, self.seed, self.firewall)
         if t == 1:
             self.core.reset(environment)
         self.core.environment, self.core._actuator, self.core.t = environment, actions, t
@@ -242,12 +249,12 @@ class DefenderEnv(gym.Env):
     metadata: Dict = {}
 
     def __init__(self, attacker: AttackerPolicy, preset: str = "chain-4", max_steps: int = 1000,
-                 detect_prob: float = DETECT_PROB):
+                 detect_prob: float = DETECT_PROB, firewall: bool = False):
         self.attacker, self.max_steps = attacker, max_steps
         self.puppet = PuppetDefender()
         self.att_env = make_env(preset, defender=self.puppet, max_steps=max_steps)
         cbs = self.att_env.unwrapped
-        self.core = BlueCore(cbs.environment, max_steps, detect_prob)
+        self.core = BlueCore(cbs.environment, max_steps, detect_prob, firewall=firewall)
         self.puppet.core = self.core
         self.action_space = spaces.Discrete(len(self.core.actions))
         self.observation_space = spaces.Box(0.0, 1.0, shape=(self.core.obs_size,), dtype=np.float32)
@@ -272,8 +279,9 @@ class DefenderEnv(gym.Env):
         self.core.environment, self.core._actuator = cbs.environment, cbs._defender_actuator
         won = bool(terminated and att_r >= WIN_REWARD)
         reward = self.core.reward(won)
-        info = {"attacker_won": won, "availability": effective_availability(cbs.environment), **self.core.events}
-        return self.core.observation(), reward, terminated, truncated, info
+        info = {"attacker_won": won, "availability": effective_availability(cbs.environment), "raw_reward": reward,
+                **self.core.events}
+        return self.core.observation(), reward * REWARD_SCALE, terminated, truncated, info
 
 
 # --- défenseurs de référence exprimés dans la même interface ---------------------------------------------------
@@ -284,6 +292,23 @@ def noop_policy(obs, mask) -> int:
 def make_random_policy(seed: int = 0):
     rng = np.random.default_rng(seed)
     return lambda obs, mask: int(rng.choice(np.flatnonzero(mask)))
+
+
+def make_scan_reimage_policy(core_actions: List[Tuple], seed: int = 0):
+    """Référence scriptée dans NOTRE interface, au budget de M3 (un scan par pas, détection 0,5) : réimage dès qu'une
+    alerte est levée, sinon scanne un nœud en marche tiré au hasard. Le défenseur appris doit faire mieux que ça."""
+    rng = np.random.default_rng(seed)
+    nodes = [a[1] for a in core_actions if a[0] == "scan"]
+
+    def policy(obs, mask) -> int:
+        for k, n in enumerate(nodes):  # alerte = 2e caractéristique du nœud k
+            i = core_actions.index(("reimage", n))
+            if obs[k * 5 + 1] > 0.5 and mask[i]:
+                return i
+        scans = [i for i, a in enumerate(core_actions) if a[0] == "scan" and mask[i]]
+        return int(rng.choice(scans)) if scans else 0
+
+    return policy
 
 
 def make_block_all_policy(core_actions: List[Tuple]):
