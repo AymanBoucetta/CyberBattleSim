@@ -19,15 +19,39 @@ jamais vus qu'un attaquant entraîné contre un défenseur fixe ?
 4. **Faisabilité** (1 graine, 10 épisodes, machine de développement) : contre l'attaquant réglé contre M1, le défenseur
    appris atteint en 200 000 pas le niveau du défenseur scripté (attaquant 0 % ; retour -3 705 contre -3 730).
 
-## Phase 6a (à lancer)
-`bash scripts/phase6a.sh` : 5 graines, défenseur appris 500 000 pas contre attaquant figé, références « rien »,
-« aléatoire », « scripté » (même budget de scan que M3). Question : le défenseur appris fait-il mieux que le scripté
-(test t apparié sur le retour du défenseur) ?
+## Phase 6a : le défenseur appris contre un attaquant figé (5 graines, 49 min)
+`scripts/phase6a.sh`. Attaquant figé = MaskablePPO réglé contre M1 (55 à 85 % de succès contre M1 selon la graine).
+Défenseur appris 500 000 pas, évalué sur 20 épisodes de 1 000 pas. Résultats complets : `docs/resultats/blue.md`.
 
-## Choix non mesurés
-Détection 0,5 ; coûts de récompense (2 par nœud compromis, 10 x perte de disponibilité, +10 / -8) ; récompense x 0,01
-pour l'apprentissage ; hyperparamètres par défaut de MaskablePPO (n_steps 2048) ; 500 000 pas.
+| Défenseur | Victoires de l'attaquant | Retour du défenseur | Disponibilité | Réimages | Faux positifs |
+|---|---|---|---|---|---|
+| Rien | 100 % | -9 696 | 100 % | 0 | 0 |
+| Aléatoire | 0 % | -7 772 | 34 % | 249 | 178 |
+| Scripté (budget de M3) | 1 % | -3 859 | 67 % | 126 | 0 |
+| **Appris, 500 000 pas** | **1 %** | **-2 673** | **75 %** | **95** | **18** |
 
-## Suite
-6b : co-entraînement par rounds (attaquant et défenseur alternés), puis évaluation de l'attaquant sur les défenseurs
-réservés (M2, M3 et nouveaux défenseurs paramétriques).
+Par graine (retour appris / scripté) : 1 : -1 609 / -4 081 ; 3 : -1 672 / -4 029 ; 2 : -2 911 / -3 919 ;
+0 : -3 669 / -3 636 ; 4 : -3 506 / -3 629. Test t apparié p = 0,09 ; Wilcoxon p = 0,125 (minimum possible avec 5 paires : 0,0625).
+
+**Lecture.**
+- Les deux défenseurs arrêtent l'attaquant aussi bien (1 %). Le défenseur appris y parvient **à moindre coût** :
+  25 % de réimages en moins et 8 points de disponibilité en plus, en moyenne.
+- **Deux régimes distincts.** Sur les graines 1, 3 et 2, le défenseur a basculé vers une stratégie nouvelle : environ
+  63 réimages (contre 120 à 130), disponibilité 83 %, mais 26 à 33 réimages « préventifs » de nœuds sains. Il accepte des
+  faux positifs pour couper l'attaquant plus tôt. Sur les graines 0 et 4, il est resté proche du scripté.
+- **La bascule arrive à des moments différents** : 200 000 pas (graine 1), 400 000 (graine 3), 500 000 (graine 2).
+  Les graines 0 et 4 pourraient basculer avec plus d'entraînement : non vérifié.
+- Conclusion prudente : meilleur sur 3 graines sur 5, égal sur 2, **pas encore significatif** avec 5 graines.
+
+## Phase 6b (à lancer) : co-entraînement et question de recherche
+`bash scripts/phase6b.sh` (2 à 3 h, reprenable). Trois bras, même budget d'attaquant (3 x 100 000 pas), partant des
+modèles de la phase 6a :
+- **coevo** : attaquant et défenseur s'entraînent à tour de rôle (3 cycles), adversaire tiré à 80 % dans la version la
+  plus récente et 20 % dans une plus ancienne ;
+- **fixe** : l'attaquant continue contre M1 seul ;
+- **aléatoire** : l'attaquant continue contre un défenseur scripté aux paramètres tirés à chaque épisode.
+
+Défenseurs de test, jamais vus à l'entraînement : M2, M3, P0.4c2f2, P0.6c3f4. Hypothèses écrites d'avance :
+**H1** coevo > fixe et **H2** coevo > aléatoire (succès moyen de l'attaquant sur ces défenseurs, tests t appariés).
+Sortie supplémentaire : matrice croisée des attaquants et défenseurs de chaque cycle.
+Risque connu : si tous les bras restent proches de 0 % sur les défenseurs de test, le test n'aura pas de pouvoir.

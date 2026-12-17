@@ -262,6 +262,8 @@ class DefenderEnv(gym.Env):
 
     def reset(self, *, seed: Optional[int] = None, options: Optional[dict] = None):
         super().reset(seed=seed)
+        if hasattr(self.attacker, "new_episode"):  # adversaire tiré dans un ensemble (co-entraînement)
+            self.attacker.new_episode()
         self._att_obs, _ = self.att_env.reset(seed=seed)
         cbs = self.att_env.unwrapped
         self.core.reset(cbs.environment, seed=seed)

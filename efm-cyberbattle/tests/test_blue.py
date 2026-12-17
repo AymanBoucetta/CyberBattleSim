@@ -62,3 +62,29 @@ def test_scripted_and_noop_references_run_through_the_evaluator():
     r = evaluate(env, make_scan_reimage_policy(env.core.actions), seed=0, episodes=2)
     assert set(r) == {"attacker_win", "return", "availability", "reimages", "false_positives", "steps"}
     assert r["false_positives"] == 0  # le scripté ne réimage que sur alerte, et il n'y a pas de fausse alerte
+
+
+def test_coevolution_pools_and_random_scripted_defender():
+    from efm.coevo import HELD_OUT, RANDOM_GRID, PoolAttacker, PoolDefender, random_scripted_defender
+
+    # le témoin « aléatoire » ne doit jamais tirer les probabilités des défenseurs de test (0,4 à 0,6)
+    assert not set(RANDOM_GRID["probability"]) & {0.4, 0.5, 0.6} and "M1" not in HELD_OUT
+    calls = []
+    pa = PoolAttacker([lambda o, m: calls.append("old") or 0, lambda o, m: calls.append("new") or 0], seed=0)
+    for _ in range(200):
+        pa.new_episode()
+        pa(None, None)
+    assert 0.7 < calls.count("new") / 200 < 0.9  # 80 % la version la plus récente
+    d = random_scripted_defender(0)
+    env = make_env("chain-4", defender=d, max_steps=20)
+    seen = set()
+    for ep in range(6):
+        env.reset(seed=ep)
+        env.step(int(np.flatnonzero(env.action_masks())[0]))
+        seen.add((d.probability, d.scan_capacity, d.scan_frequency))
+    assert len(seen) > 1
+    pd = PoolDefender([noop_policy, noop_policy], seed=0)
+    env = make_env("chain-4", defender=pd, max_steps=20)
+    env.reset(seed=0)
+    env.step(int(np.flatnonzero(env.action_masks())[0]))
+    assert pd.current.core.t == 1
