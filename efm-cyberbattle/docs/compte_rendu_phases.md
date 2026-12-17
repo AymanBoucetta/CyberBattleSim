@@ -97,7 +97,9 @@ Objectif du projet : entraîner un attaquant par apprentissage par renforcement 
 
 **Conclusion.** Le levier qui compte, ce sont les hyperparamètres (n_steps 2048, gamma 0,998, gae_lambda 0,90). Validation 97,5 % contre test 84 % : la malédiction du gagnant est visible et mesurée. Les résultats des phases 3 et 4 sont des bornes basses pour MaskablePPO.
 
-**Limites.** Réglage fait sur M1 et `chain-4` seulement ; pas d'ablation par hyperparamètre ; `+hp` non testé contre M2, M3, D1.
+**Transfert (phase 5c, 5 graines).** Les réglages trouvés contre M1 ne tiennent pas face aux défenseurs plus forts : M2 0 % → 10 % (p = 0,09, non significatif ; agent scripté 47 %), M3 4 % → 2 %, D1 0 % pour tous.
+
+**Limites.** Réglage fait sur M1 et `chain-4` seulement, et il ne se transfère pas ; pas d'ablation par hyperparamètre ; réglages propres à M1 ou budget trop court : non départagé.
 
 Détails : `phases/phase-5-innovations/README.md`.
 

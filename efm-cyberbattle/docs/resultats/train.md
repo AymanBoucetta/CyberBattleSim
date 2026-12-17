@@ -19,7 +19,11 @@ Fin de l'entraînement, évaluation stochastique, 10 épisodes par graine. Moyen
 | M1 | maskable-ppo+stealth=0.1 | 34 % [11–57] | 563 ± 176 (5) | 1486 ± 56 | 50.1 ± 4.4 | 5 | 13.0 min |
 | M1 | maskable-ppo+stealth=1 | 34 % [0–72] | 559 ± 435 (4) | 1486 ± 56 | 48.1 ± 6.6 | 5 | 13.0 min |
 | M2 | maskable-ppo | 0 % [0–0] | – | 1512 ± 4 | 81.0 ± 11.7 | 5 | 9.7 min |
+| M2 | maskable-ppo+hp | 10 % [0–22] | 427 ± 37 (3) | 1510 ± 8 | 82.5 ± 10.0 | 5 | 15.4 min |
 | M3 | maskable-ppo | 4 % [0–11] | 343 ± 1207 (2) | 1508 ± 3 | 88.4 ± 13.3 | 5 | 9.7 min |
+| M3 | maskable-ppo+hp | 2 % [0–8] | 182 (1) | 1509 ± 6 | 103.9 ± 11.5 | 5 | 15.3 min |
+| D1 | maskable-ppo | 0 % [0–0] | – | 1505 ± 4 | 112.7 ± 9.7 | 5 | 15.2 min |
+| D1 | maskable-ppo+hp | 0 % [0–0] | – | 1506 ± 3 | 129.1 ± 9.2 | 5 | 15.2 min |
 
 #### Pour comparer : agents de référence du dépôt (chain-4, budget : 20 épisodes d'entraînement)
 

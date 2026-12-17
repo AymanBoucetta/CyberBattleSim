@@ -15,6 +15,7 @@ Règle : on note ici ce qui est fait, ce qui est décidé, et surtout **ce qui a
 - **Phase 4.** Balayage de 27 défenseurs, niveaux M1, M2, M3. MaskablePPO contre M1 : 38 % à 100 000 pas, 20 % à 500 000 pas (instable : courbe jusqu'à 50 % vers 125 000 pas puis descente).
 - **Phase 5, ablation 1.** `+best` 48 %, `+curr` 46 % (non significatifs), `+stealth` à 10 : 8 % (nettement pire).
 - **Phase 5b (115 entraînements).** Réglage des hyperparamètres : MaskablePPO contre M1 passe de **37 % à 84 %** sur 10 graines de test (p = 1,4e-5). Validation 97,5 % contre test 84 % : malédiction du gagnant d'environ 13 points. Curriculum sans effet sur 10 graines (41 %), furtivité sans effet à 0,1 et 1, néfaste à 10. Voir `phases/phase-5-innovations/README.md`.
+- **Phase 5c (20 entraînements, 135 au total).** Les réglages trouvés contre M1 ne se transfèrent pas : M2 0 % → 10 % (p = 0,09, non significatif), M3 4 % → 2 %, D1 0 % partout (agent scripté compris). Réglages propres à M1 ou budget trop court : non départagé.
 
 ## Choix faits sans mesure (à justifier ou à tester)
 | Choix | Valeur | Où |
@@ -28,7 +29,7 @@ Règle : on note ici ce qui est fait, ce qui est décidé, et surtout **ce qui a
 
 ## Limites connues
 - Un seul réseau (`chain-4`) : la généralisation est l'objet de la phase 6.
-- Hyperparamètres réglés sur M1 et `chain-4` seulement.
+- Hyperparamètres réglés sur M1 et `chain-4` seulement ; ils ne se transfèrent pas à M2 et M3 (phase 5c).
 - 5 graines : le bruit d'un run à l'autre est d'environ ±10 points sur le taux de succès.
 - L'échelle de défenseurs est calibrée avec l'agent scripté cred-lookup, pas avec l'agent appris.
 - Dans la vidéo explicative, le réseau de neurones est une illustration (poids aléatoires), pas ton agent ; le point à 0 pas des courbes est un point d'ancrage.

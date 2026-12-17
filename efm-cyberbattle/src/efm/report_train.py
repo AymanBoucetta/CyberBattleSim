@@ -16,7 +16,7 @@ from efm.evaluate import EpisodeResult, ci95, summarize
 from efm.report import _fmt, load as load_baselines
 
 ALGOS = ["maskable-ppo", "ppo", "dqn"]
-DEFS = ["none", "D0", "M1", "M2", "M3"]
+DEFS = ["none", "D0", "M1", "M2", "M3", "D1"]
 COLORS = {"maskable-ppo": "#2a6fdb", "ppo": "#d9822b", "dqn": "#7a7a7a"}
 _PALETTE = ["#1f9d55", "#c2185b", "#8e44ad", "#16a085", "#b8860b", "#34495e", "#e91e63", "#00acc1", "#6d4c41", "#9e9d24"]
 

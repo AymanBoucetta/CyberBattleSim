@@ -63,10 +63,30 @@ Les deux configurations ont le même taux d'apprentissage et le même bonus d'en
 - **`+hp` fait moins de réinstallations par épisode (35,5 contre 45,9)** parce qu'il gagne plus vite. Par pas, il en subit un peu plus (0,070 contre 0,058). Ce n'est donc pas un agent plus furtif.
 - **Courbe `+hp`** (moyenne sur 10 graines à 25k, 50k, 75k, 100k pas) : 1 %, 24 %, 68 %, 84 %, encore en montée à 100 000 pas.
 
+## Phase 5c : les réglages tiennent-ils face aux autres défenseurs ? (20 entraînements de plus, 135 au total)
+
+Mêmes réglages (essai 22, trouvés contre M1), 5 graines, 100 000 pas. `cred-lookup` est l'agent scripté de la phase 4.
+
+| Défenseur | cred-lookup | Référence | `+hp` | Welch / Mann-Whitney |
+|---|---|---|---|---|
+| M1 (10 graines) | 83 % | 37 % [23, 51] | **84 % [76, 92]** | p = 1,4e-5 / 3e-4 |
+| M2 | 47 % | 0 % (0, 0, 0, 0, 0) | 10 % [0, 22] (1, 0, 2, 2, 0) | p = 0,09 / 0,07 : non significatif |
+| M3 | 20 % | 4 % (0, 1, 0, 1, 0) | 2 % (0, 0, 1, 0, 0) | p = 0,55 / 0,60 : aucun effet |
+| D1 | 0 % | 0 % | 0 % | – |
+
+Courbes moyennes de `+hp` (25k, 50k, 75k, 100k pas) : M2 0 %, 4 %, 8 %, 10 % ; M3 0 %, 2 %, 2 %, 2 % ; D1 0 % partout.
+
+**Lecture.**
+- **Les réglages ne se transfèrent pas.** Le gain spectaculaire contre M1 disparaît contre M2 et M3. L'agent réglé reste très loin de l'agent scripté (10 % contre 47 % face à M2).
+- Contre M2, la tendance est positive (0 % → 10 %, la courbe monte encore), mais 5 graines ne suffisent pas pour conclure.
+- Contre D1, personne ne gagne, même l'agent scripté : D1 est hors de portée pour ce réseau.
+- `+hp` subit autant ou plus de réinstallations par épisode (M2 82,5 contre 81,0 ; M3 103,9 contre 88,4 ; D1 129,1 contre 112,7).
+- Deux explications possibles, **non départagées** : (1) les réglages sont propres à M1 ; (2) 100 000 pas ne suffisent pas face à un défenseur plus fort. Les tester demande soit un réglage contre M2, soit un budget de 500 000 pas.
+
 ## Ce qui reste ouvert
-- `+hp` contre M2, M3 et D1, et à 500 000 pas.
+- Départager les deux explications de la phase 5c : `+hp` contre M2 à 500 000 pas, et/ou un réglage fait contre M2.
 - Ablation par hyperparamètre (n_steps, gamma, gae_lambda) pour savoir ce qui compte.
-- Réglages trouvés sur M1 seulement : rien ne dit qu'ils valent pour les autres défenseurs ou réseaux.
+- Réglages trouvés sur M1 seulement : la phase 5c montre qu'ils ne valent pas pour M2 et M3 à 100 000 pas.
 - DQN n'a jamais été réglé.
 
 Choix faits à la main : pénalités 0,1 et 1 ; intervalles de recherche (`efm.tune.SPACE`) ; recherche aléatoire plutôt qu'Optuna ; 24 essais.
