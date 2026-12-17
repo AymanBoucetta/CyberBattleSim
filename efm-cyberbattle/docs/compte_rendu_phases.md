@@ -101,7 +101,9 @@ Objectif du projet : entraîner un attaquant par apprentissage par renforcement 
 
 **Budget plus long (phase 5d).** `+hp` contre M2 à 500 000 pas : 6 % (référence 14 %, p = 0,56), avec un pic à 10 % puis un effondrement. Un budget plus long n'aide pas.
 
-**Limites.** Réglage fait sur M1 et `chain-4` seulement, et il ne se transfère pas ; pas d'ablation par hyperparamètre ; M2 demande sans doute un réglage propre ou une autre architecture (non testé).
+**Réglage contre M2 (phase 5e, Optuna).** 47,5 % en validation, 4 % en test (défaut 6 %) : contre M2, le score dépend surtout de la graine (corrélation entre graines 0,42, contre 0,84 pour M1), donc le classement des essais était du bruit.
+
+**Limites.** Contre M2, ni le budget ni le réglage n'aident : la piste suivante est une politique avec mémoire, non testée. Pas d'ablation par hyperparamètre.
 
 Détails : `phases/phase-5-innovations/README.md`.
 

@@ -102,18 +102,30 @@ Courbe moyenne de `+hp` (62,5k → 500k) : 10 %, 6 %, 4 %, 2 %, 0 %, 2 %, 2 %, 6
 - **L'hypothèse « budget trop court » est donc écartée** pour ces réglages. Reste : les réglages sont propres à M1, ou M2 demande autre chose qu'un réglage d'hyperparamètres (mémoire, observation plus riche, autre algorithme).
 - Les épisodes réussis à 500 000 pas sont très courts (13 à 14 pas en moyenne) : quand l'agent gagne, il gagne vite, ce qui suggère une stratégie rapide qui marche parfois, pas une adaptation au défenseur. Simple observation, non testée.
 
-## Phase 5e (à lancer) : réglage directement contre M2, avec Optuna
-`bash scripts/phase5e.sh` (environ 4 h 15 sur 12 cœurs, reprenable).
+## Phase 5e : réglage directement contre M2, avec Optuna (48 runs de réglage + 20 entraînements, 160 au total)
+`scripts/phase5e.sh`. 24 essais Optuna (TPE, 8 premiers aléatoires) contre M2, graines de réglage 100 et 101, 100 000 pas. Essais imposés : n° 0 = défaut, n° 1 = configuration retenue contre M1.
 
-- **D.** 24 essais Optuna (TPE, 8 premiers essais aléatoires) contre M2, graines de réglage 100 et 101, 100 000 pas. Même espace de recherche qu'en 5b. Essais d'office : n° 0 = défaut, n° 1 = la configuration retenue contre M1. Sortie : `results/tune_M2.jsonl`, `tune_M2.md` (classement + importance PED-ANOVA de chaque hyperparamètre), `tune_best_M2.json`.
-- **E.** Contre M2, graines de test 0 à 9 : défaut, réglage M1 (`+hp`) et réglage M2 (`+hp=M2`).
+### Réglage (validation)
+Essai retenu : **n° 12**, 47,5 % en validation (40 % et 55 % sur les deux graines) ; défaut : 5 % ; configuration M1 : 20 %. Quatorze essais sur 24 restent à 5 % ou moins. Configuration 12 : learning_rate 4,1e-4, ent_coef 1,8e-4, n_steps 512, batch_size 256, gamma 0,981, gae_lambda 0,915.
 
-Pourquoi Optuna ici : TPE concentre les essais là où ça marche, utile quand presque tout l'espace donne 0 % (cas de M2) ; et l'importance des hyperparamètres répond en partie à la question restée ouverte en 5b. Choix non mesurés : 8 essais aléatoires de départ, échantillonneur multivarié, 24 essais.
+### Test (graines 0 à 9, contre M2)
+| Agent | Succès [IC95] | Par graine (sur 10) |
+|---|---|---|
+| Défaut | 6 % [0, 16] | 0, 0, 0, 0, 0, 0, 0, 2, 0, 4 |
+| Réglé contre M1 (`+hp`) | 9 % [3, 15] | 1, 0, 2, 2, 0, 0, 1, 0, 1, 2 |
+| Réglé contre M2 (`+hp=M2`) | 4 % [0, 9] | 0, 0, 2, 1, 0, 0, 1, 0, 0, 0 |
 
-Si tous les essais restent proches de 0 %, ce sera un résultat en soi : M2 ne se résout pas par réglage à 100 000 pas.
+`+hp=M2` contre défaut : Welch p = 0,68 ; contre `+hp` : p = 0,18. Aucune différence.
+
+### Lecture
+- **Le réglage contre M2 échoue : 47,5 % en validation, 4 % en test.** C'est la malédiction du gagnant poussée à l'extrême.
+- **Pourquoi : contre M2, le score d'un essai dépend surtout de la graine, pas des hyperparamètres.** Corrélation de rang entre les deux graines de réglage d'un même essai : **0,42 contre M2**, contre **0,84 contre M1**. Exemples : essai 21 = 65 % puis 5 %, essai 7 = 60 % puis 0 %. Avec deux graines par essai, le classement contre M2 est surtout du bruit ; contre M1, il était fiable, d'où le transfert 97,5 % → 84 %.
+- **L'importance des hyperparamètres (PED-ANOVA, gae_lambda 0,61) n'est donc pas interprétable ici** : elle est calculée sur des scores bruités.
+- **Conclusion de la phase 5 contre M2** : ni le budget (5d) ni le réglage (5e) ne font décoller MaskablePPO. Toutes les variantes restent sous 10 %, loin de l'agent scripté (47 %). La limite semble venir de l'approche (politique sans mémoire face à un environnement non stationnaire), pas des réglages. Hypothèse, non testée.
+- **Leçon de méthode** : avant de régler, mesurer si deux graines d'une même configuration sont d'accord. Sinon, il faut plus de graines par essai (au prix du temps de calcul).
 
 ## Ce qui reste ouvert
-- Réglage contre M2 : préparé (phase 5e).
+- Contre M2 : plus de graines par essai pour un réglage fiable, ou une politique avec mémoire (RecurrentPPO).
 - Piste d'architecture : politique récurrente (RecurrentPPO) pour faire face au défenseur qui change l'environnement.
 - Ablation par hyperparamètre (n_steps, gamma, gae_lambda) pour savoir ce qui compte.
 - Réglages trouvés sur M1 seulement : la phase 5c montre qu'ils ne valent pas pour M2 et M3 à 100 000 pas.
