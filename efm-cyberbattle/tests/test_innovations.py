@@ -79,3 +79,24 @@ def test_hp_variant_needs_the_tuning_file_and_records_the_hp(tmp_path, monkeypat
     res = run_training("maskable-ppo", "chain-4", "none", seed=0, timesteps=500, eval_episodes=1, checkpoints=1, max_steps=30,
                        hp={"learning_rate": 1e-4, "n_steps": 512, "batch_size": 128})
     assert res["hp"]["n_steps"] == 512
+
+
+def test_hp_variant_accepts_a_tuning_tag():
+    from efm.train import TUNE_FILE, tune_file
+
+    assert parse_algo("maskable-ppo+hp=M2") == ("maskable-ppo", {"hp": "M2"})
+    assert parse_algo("maskable-ppo+hp") == ("maskable-ppo", {"hp": None})
+    assert tune_file(None) == TUNE_FILE and tune_file("M2") == "results/tune_best_M2.json"
+    with pytest.raises(ValueError):
+        parse_algo("maskable-ppo+hp=../x")
+    with pytest.raises(ValueError):
+        parse_algo("maskable-ppo+best=1")
+
+
+def test_optuna_space_matches_the_random_search_space():
+    import optuna
+
+    from efm.tune import DEFAULT_FULL, SPACE, suggest
+
+    hp = suggest(optuna.trial.FixedTrial(dict(DEFAULT_FULL)))
+    assert hp == DEFAULT_FULL and set(hp) == set(SPACE)

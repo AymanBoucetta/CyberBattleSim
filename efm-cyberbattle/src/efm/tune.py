@@ -1,7 +1,11 @@
-"""Phase 5 : réglage des hyperparamètres de MaskablePPO par recherche aléatoire (graine fixe, reproductible).
+"""Phase 5 : réglage des hyperparamètres de MaskablePPO.
 
-Pourquoi une recherche aléatoire et pas Optuna : pas de dépendance de plus, et à ~24 essais parallèles un échantillonneur
-bayésien n'apporte presque rien (Bergstra et Bengio, 2012). Si le budget augmente, Optuna s'y branche sans rien changer d'autre.
+Deux méthodes, même espace de recherche, mêmes graines de réglage, même format de résultats :
+  - `--method random` (phase 5b, contre M1) : recherche aléatoire reproductible ;
+  - `--method optuna` (phase 5e, contre M2) : échantillonneur TPE d'Optuna. Les premiers essais sont aléatoires, puis TPE
+    propose des configurations proches des meilleures. Deux configurations sont essayées d'office : le défaut (phase 3)
+    et la meilleure du réglage contre M1 (si results/tune_best.json existe). Avec --best, Optuna estime aussi
+    l'importance de chaque hyperparamètre (PED-ANOVA). L'étude est stockée dans un journal : le réglage est reprenable.
 
 Protocole (pour ne pas gonfler les résultats) :
   - le réglage utilise des graines d'ENTRAÎNEMENT 100 et 101 et des épisodes d'évaluation de graines 10100/10101, donc
@@ -9,8 +13,10 @@ Protocole (pour ne pas gonfler les résultats) :
   - l'essai 0 est la configuration par défaut (phase 3) : c'est elle qu'on doit battre ;
   - le score d'un essai est le taux de succès moyen sur ces 2 graines (20 épisodes chacune), contre le défenseur visé.
 
-    uv run python -m efm.tune --trials 24 --workers 4           # lance (reprenable)
-    uv run python -m efm.tune --best                            # écrit results/tune_best.json et results/tune.md
+    uv run python -m efm.tune --trials 24 --workers 4                                  # aléatoire, contre M1
+    uv run python -m efm.tune --best                                                   # -> results/tune_best.json
+    uv run python -m efm.tune --method optuna --defender M2 --tag M2 --trials 24       # Optuna, contre M2 (reprenable)
+    uv run python -m efm.tune --tag M2 --best                                          # -> results/tune_best_M2.json
 """
 
 from __future__ import annotations
@@ -27,6 +33,7 @@ import numpy as np
 from efm.train import DEFAULT_HP
 
 TUNE_SEEDS = (100, 101)
+TPE_STARTUP = 8  # essais aléatoires avant que TPE prenne le relais (choix non mesuré)
 SPACE = {  # intervalles choisis par moi (à justifier dans le rapport) ; l'échelle log est indiquée
     "learning_rate": ("log", 1e-5, 1e-3),
     "ent_coef": ("log", 1e-4, 5e-2),
@@ -90,6 +97,103 @@ def run(a) -> None:
     print(f"terminé en {(time.perf_counter() - t0) / 60:.1f} min -> {out}")
 
 
+def suggest(trial) -> dict:
+    """Même espace que SPACE, exprimé pour Optuna."""
+    hp = {}
+    for key, spec in SPACE.items():
+        if spec[0] == "log":
+            hp[key] = trial.suggest_float(key, spec[1], spec[2], log=True)
+        elif spec[0] == "uniform":
+            hp[key] = trial.suggest_float(key, spec[1], spec[2])
+        else:
+            hp[key] = trial.suggest_categorical(key, spec[1])
+    return hp
+
+
+def _storage(log_path: str):
+    import optuna
+    from optuna.storages.journal import JournalFileBackend
+
+    return optuna.storages.JournalStorage(JournalFileBackend(log_path))
+
+
+def _optuna_worker(cfg: dict) -> None:
+    """Un processus : prend des essais dans l'étude partagée jusqu'à ce qu'il y ait `trials` essais terminés."""
+    _init()
+    import optuna
+    from optuna.trial import TrialState
+
+    import warnings
+
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
+    warnings.filterwarnings("ignore", category=optuna.exceptions.ExperimentalWarning)
+    study = optuna.load_study(study_name=cfg["study"], storage=_storage(cfg["log"]),
+                              sampler=optuna.samplers.TPESampler(seed=12345 + cfg["worker"], n_startup_trials=TPE_STARTUP,
+                                                                 multivariate=True, constant_liar=True))
+
+    def objective(trial) -> float:
+        hp = suggest(trial)
+        scores = []
+        for s in TUNE_SEEDS:
+            r = _job(dict(trial=trial.number, seed=s, hp=hp, preset=cfg["preset"], defender=cfg["defender"],
+                          timesteps=cfg["timesteps"], method="optuna"))
+            with open(cfg["out"], "a") as f:  # petites lignes en mode ajout : sûres entre processus
+                f.write(json.dumps(r) + "\n")
+            print(f"essai {trial.number} graine {s} succès {r['success']:.0%} ({r['seconds']}s)", flush=True)
+            scores.append(r["success"])
+        return float(np.mean(scores))
+
+    # Un essai à la fois : on recompte avant chaque essai (terminés + en cours) pour ne pas dépasser le nombre demandé.
+    while len(study.get_trials(deepcopy=False, states=(TrialState.COMPLETE, TrialState.RUNNING))) < cfg["trials"]:
+        study.optimize(objective, n_trials=1)
+
+
+def run_optuna(a) -> None:
+    import optuna
+    from optuna.trial import TrialState
+
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    log = str(out.with_suffix(".optuna.log"))
+    study_name = f"maskable-ppo-{a.preset}-{a.defender}-{a.timesteps}"
+    study = optuna.create_study(study_name=study_name, storage=_storage(log), direction="maximize", load_if_exists=True)
+    # Un essai interrompu (PC éteint) reste « en cours » dans le journal : on le marque échoué pour qu'il soit refait.
+    for t in study.get_trials(deepcopy=False, states=(TrialState.RUNNING,)):
+        study._storage.set_trial_state_values(t._trial_id, state=TrialState.FAIL)
+    if not study.trials:
+        study.enqueue_trial(dict(DEFAULT_FULL))  # témoin : la configuration par défaut
+        if Path(a.seed_file).exists():  # la meilleure configuration du réglage précédent (contre M1)
+            study.enqueue_trial(json.loads(Path(a.seed_file).read_text())["hp"])
+    done = len(study.get_trials(deepcopy=False, states=(TrialState.COMPLETE,)))
+    print(f"Optuna ({study_name}) : {done}/{a.trials} essais terminés, {a.workers} processus, "
+          f"{len(TUNE_SEEDS)} graines par essai -> {out}", flush=True)
+    t0 = time.perf_counter()
+    cfg = dict(study=study_name, log=log, out=str(out), trials=a.trials, preset=a.preset, defender=a.defender, timesteps=a.timesteps)
+    with ProcessPoolExecutor(max_workers=a.workers) as pool:
+        for fut in [pool.submit(_optuna_worker, {**cfg, "worker": w}) for w in range(a.workers)]:
+            fut.result()
+    print(f"terminé en {(time.perf_counter() - t0) / 60:.1f} min -> {out}")
+
+
+def importances(out: Path) -> list:
+    """Importance de chaque hyperparamètre (PED-ANOVA d'Optuna, sans dépendance de plus), si le réglage a été fait avec Optuna."""
+    log = out.with_suffix(".optuna.log")
+    if not log.exists():
+        return []
+    import optuna
+
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
+    storage = _storage(str(log))
+    study = optuna.load_study(study_name=optuna.get_all_study_names(storage)[0], storage=storage)
+    try:
+        imp = optuna.importance.get_param_importances(study, evaluator=optuna.importance.PedAnovaImportanceEvaluator())
+    except (RuntimeError, ValueError, ImportError) as e:  # par exemple si tous les essais ont le même score
+        return [f"Importance des hyperparamètres : non calculable ({e})."]
+    lines = ["", "Importance des hyperparamètres (PED-ANOVA, Optuna) :", "", "| Hyperparamètre | Importance |", "|---|---|"]
+    lines += [f"| {k} | {v:.2f} |" for k, v in imp.items()]
+    return lines
+
+
 def best(a) -> None:
     rows = [json.loads(l) for l in Path(a.out).read_text().splitlines() if l.strip()]
     by: dict = {}
@@ -106,10 +210,11 @@ def best(a) -> None:
         h = complete[k][0]["hp"]
         tag = " (défaut)" if k == 0 else ""
         lines.append(f"| {rank} | {k}{tag} | {score[k]:.0%} | {h['learning_rate']:.2e} | {h['ent_coef']:.2e} | {h['n_steps']} | {h['batch_size']} | {h['gamma']:.4f} | {h['gae_lambda']:.3f} |")
-    Path(a.out).with_suffix(".md").write_text("\n".join(lines) + "\n")
+    imp = importances(Path(a.out))
+    Path(a.out).with_suffix(".md").write_text("\n".join(lines + imp) + "\n")
     Path(a.best_file).write_text(json.dumps({"trial": top, "validation_success": score[top], "default_validation_success": score.get(0),
                                               "hp": complete[top][0]["hp"]}, indent=2))
-    print("\n".join(lines[:8]))
+    print("\n".join(lines[:8] + imp))
     print(f"retenu : essai {top} ({score[top]:.0%}) ; défaut : {score.get(0, float('nan')):.0%} -> {a.best_file}")
 
 
@@ -120,11 +225,21 @@ def main() -> None:
     p.add_argument("--preset", default="chain-4")
     p.add_argument("--defender", default="M1")
     p.add_argument("--timesteps", type=int, default=100_000)
-    p.add_argument("--out", default="results/tune.jsonl")
-    p.add_argument("--best-file", dest="best_file", default="results/tune_best.json")
+    p.add_argument("--method", choices=("random", "optuna"), default="random")
+    p.add_argument("--tag", default=None, help="étiquette : results/tune_<tag>.jsonl et results/tune_best_<tag>.json (variante '+hp=<tag>')")
+    p.add_argument("--seed-file", dest="seed_file", default="results/tune_best.json",
+                   help="Optuna : configuration à essayer d'office en plus du défaut")
+    p.add_argument("--out", default=None)
+    p.add_argument("--best-file", dest="best_file", default=None)
     p.add_argument("--best", action="store_true")
     a = p.parse_args()
-    best(a) if a.best else run(a)
+    suffix = f"_{a.tag}" if a.tag else ""
+    a.out = a.out or f"results/tune{suffix}.jsonl"
+    a.best_file = a.best_file or f"results/tune_best{suffix}.json"
+    if a.best:
+        best(a)
+    else:
+        run_optuna(a) if a.method == "optuna" else run(a)
 
 
 if __name__ == "__main__":

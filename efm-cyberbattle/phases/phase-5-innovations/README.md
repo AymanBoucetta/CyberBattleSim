@@ -102,8 +102,18 @@ Courbe moyenne de `+hp` (62,5k → 500k) : 10 %, 6 %, 4 %, 2 %, 0 %, 2 %, 2 %, 6
 - **L'hypothèse « budget trop court » est donc écartée** pour ces réglages. Reste : les réglages sont propres à M1, ou M2 demande autre chose qu'un réglage d'hyperparamètres (mémoire, observation plus riche, autre algorithme).
 - Les épisodes réussis à 500 000 pas sont très courts (13 à 14 pas en moyenne) : quand l'agent gagne, il gagne vite, ce qui suggère une stratégie rapide qui marche parfois, pas une adaptation au défenseur. Simple observation, non testée.
 
+## Phase 5e (à lancer) : réglage directement contre M2, avec Optuna
+`bash scripts/phase5e.sh` (environ 4 h 15 sur 12 cœurs, reprenable).
+
+- **D.** 24 essais Optuna (TPE, 8 premiers essais aléatoires) contre M2, graines de réglage 100 et 101, 100 000 pas. Même espace de recherche qu'en 5b. Essais d'office : n° 0 = défaut, n° 1 = la configuration retenue contre M1. Sortie : `results/tune_M2.jsonl`, `tune_M2.md` (classement + importance PED-ANOVA de chaque hyperparamètre), `tune_best_M2.json`.
+- **E.** Contre M2, graines de test 0 à 9 : défaut, réglage M1 (`+hp`) et réglage M2 (`+hp=M2`).
+
+Pourquoi Optuna ici : TPE concentre les essais là où ça marche, utile quand presque tout l'espace donne 0 % (cas de M2) ; et l'importance des hyperparamètres répond en partie à la question restée ouverte en 5b. Choix non mesurés : 8 essais aléatoires de départ, échantillonneur multivarié, 24 essais.
+
+Si tous les essais restent proches de 0 %, ce sera un résultat en soi : M2 ne se résout pas par réglage à 100 000 pas.
+
 ## Ce qui reste ouvert
-- Réglage d'hyperparamètres fait directement contre M2 (le budget plus long est écarté par la phase 5d).
+- Réglage contre M2 : préparé (phase 5e).
 - Piste d'architecture : politique récurrente (RecurrentPPO) pour faire face au défenseur qui change l'environnement.
 - Ablation par hyperparamètre (n_steps, gamma, gae_lambda) pour savoir ce qui compte.
 - Réglages trouvés sur M1 seulement : la phase 5c montre qu'ils ne valent pas pour M2 et M3 à 100 000 pas.

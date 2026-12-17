@@ -13,7 +13,7 @@ from __future__ import annotations
 import io
 import logging
 import time
-from typing import Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import gymnasium as gym
 import numpy as np
@@ -31,6 +31,7 @@ ALGOS = ("maskable-ppo", "ppo", "dqn")
 #   "maskable-ppo+stealth"          : pénalité de furtivité : chaque machine réinstallée coûte STEALTH_PENALTY
 #   "maskable-ppo+best+curr+stealth": les trois ensemble
 #   "maskable-ppo+stealth=0.1"      : même chose avec une pénalité choisie (sans valeur : STEALTH_PENALTY)
+#   "maskable-ppo+hp=M2"            : hyperparamètres de results/tune_best_M2.json (réglage fait contre M2) ; "+hp" seul : results/tune_best.json
 #   "maskable-ppo+hp"               : hyperparamètres issus du réglage (results/tune_best.json), voir efm.tune
 VARIANTS = ("best", "curr", "stealth", "hp")
 TUNE_FILE = "results/tune_best.json"
@@ -40,19 +41,21 @@ STEALTH_PENALTY = 10.0
 VAL_EPISODES = 20
 
 
-def parse_algo(name: str) -> Tuple[str, Dict[str, Optional[float]]]:
-    """'maskable-ppo+best+stealth=0.1' -> ('maskable-ppo', {'best': None, 'stealth': 0.1})."""
+def parse_algo(name: str) -> Tuple[str, Dict[str, Any]]:
+    """'maskable-ppo+best+stealth=0.1+hp=M2' -> ('maskable-ppo', {'best': None, 'stealth': 0.1, 'hp': 'M2'})."""
     base, *opts = name.split("+")
     if base not in ALGOS:
         raise ValueError(f"Algorithme inconnu: {name!r}. Choix: {', '.join(ALGOS)} (+ suffixes {', '.join(VARIANTS)})")
-    parsed: Dict[str, Optional[float]] = {}
+    parsed: Dict[str, Any] = {}
     for o in opts:
         key, _, val = o.partition("=")
         if key not in VARIANTS:
             raise ValueError(f"Variante inconnue: {key!r}. Choix: {', '.join(VARIANTS)}")
-        if val and key != "stealth":
+        if val and key not in ("stealth", "hp"):
             raise ValueError(f"La variante {key!r} n'accepte pas de valeur")
-        parsed[key] = float(val) if val else None
+        if key == "hp" and val and not val.replace("_", "").replace("-", "").isalnum():
+            raise ValueError(f"Étiquette de réglage invalide: {val!r}")
+        parsed[key] = (float(val) if key == "stealth" else val) if val else None
     return base, parsed
 
 
@@ -86,6 +89,11 @@ def _train_env(preset: str, defender: str, max_steps: int, penalty: Optional[flo
     if penalty is not None and agent is not None:
         env = StealthPenalty(env, agent, penalty)
     return env
+
+
+def tune_file(tag: Optional[str] = None) -> str:
+    """Fichier des hyperparamètres retenus : results/tune_best.json (réglage contre M1) ou results/tune_best_<tag>.json."""
+    return TUNE_FILE if not tag else f"results/tune_best_{tag}.json"
 
 
 def load_hp(path: str = TUNE_FILE) -> Dict:
@@ -140,7 +148,7 @@ def run_training(algo: str, preset: str, defender: str, seed: int, timesteps: in
     logging.getLogger().setLevel(logging.ERROR)
     base, opts = parse_algo(algo)
     if "hp" in opts and hp is None:
-        hp = load_hp()
+        hp = load_hp(tune_file(opts["hp"]))
     penalty = (STEALTH_PENALTY if opts["stealth"] is None else opts["stealth"]) if "stealth" in opts else None
     seed_everything(seed)
     stages = curriculum_stages(defender) if "curr" in opts else [defender]
