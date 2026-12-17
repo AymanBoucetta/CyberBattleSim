@@ -81,15 +81,32 @@ Objectif du projet : entraîner un attaquant par apprentissage par renforcement 
 
 ---
 
-## Suite : Phase 5 (innovations de l'attaquant)
-Pistes retenues d'après les résultats de la Phase 4 : meilleur checkpoint (arrêt anticipé), curriculum D0 → M1 → M2, furtivité (attaquer en évitant la réinstallation).
+## Phase 5 : innovations de l'attaquant (ablation 1 et phase 5b)
+**Objectif.** Faire tenir MaskablePPO face à M1 (référence 37 % sur 10 graines, 100 000 pas).
+
+**Méthode.** Quatre leviers activés par suffixe (`+best`, `+curr`, `+stealth`, `+hp`). Comparaison par graine, tests de Welch et de Mann-Whitney. Réglage des hyperparamètres par recherche aléatoire (24 essais × graines 100 et 101), évaluation finale sur les graines de test 0 à 9, jamais vues pendant le réglage.
+
+**Résultats.**
+| Variante | Succès contre M1 | Verdict |
+|---|---|---|
+| Référence (10 graines) | 37 % [23, 51] | – |
+| `+best` (5) | 48 % | non significatif |
+| `+curr` (10) | 41 % | aucun effet (p = 0,66) |
+| `+stealth` 0,1 / 1 / 10 (5) | 34 % / 34 % / 8 % | aucun effet, puis néfaste |
+| **`+hp` (10)** | **84 % [76, 92]** | **p = 1,4e-5** |
+
+**Conclusion.** Le levier qui compte, ce sont les hyperparamètres (n_steps 2048, gamma 0,998, gae_lambda 0,90). Validation 97,5 % contre test 84 % : la malédiction du gagnant est visible et mesurée. Les résultats des phases 3 et 4 sont des bornes basses pour MaskablePPO.
+
+**Limites.** Réglage fait sur M1 et `chain-4` seulement ; pas d'ablation par hyperparamètre ; `+hp` non testé contre M2, M3, D1.
+
+Détails : `phases/phase-5-innovations/README.md`.
 
 ## Reproduire
 ```bash
 uv sync
-uv run pytest -q                                                    # 40 tests
+uv run pytest -q                                                    # 50 tests
 uv run python -m efm.run_train --algos maskable-ppo --defenders M1,M2 --timesteps 500000 --workers 4
 uv run python -m efm.report_train
 uv run python -m efm.calibrate --seeds 3 --workers 2
 ```
-Les résultats bruts sont dans `docs/resultats/` (`train_ayman.jsonl`, `calibration.jsonl`) et les tableaux dans `train.md` et `calibration.md`.
+Les résultats bruts sont dans `docs/resultats/` (`train_ayman.jsonl`, `calibration.jsonl`, `tune.jsonl`, `tune_best.json`) et les tableaux dans `train.md` et `calibration.md`.

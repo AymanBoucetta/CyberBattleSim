@@ -6,7 +6,7 @@ Règle : on note ici ce qui est fait, ce qui est décidé, et surtout **ce qui a
 - Aucune donnée n'est inventée ou complétée pour combler un manque : ce qui manque est signalé avant de coder.
 - Évaluation **stochastique** pour tous les algorithmes (l'évaluation déterministe sous-estimait gravement MaskablePPO : 0/10 contre 10/10 sur le même modèle).
 - Les budgets d'entraînement ne sont jamais mélangés dans un tableau.
-- Hyperparamètres de la phase 3 : fixés à la main et **non réglés** (volontairement, pour que la comparaison soit équitable).
+- Hyperparamètres de la phase 3 : fixés à la main et **non réglés** (volontairement, pour que la comparaison soit équitable). La phase 5b montre qu'ils étaient mauvais pour M1 : les résultats des phases 3 et 4 sont donc des bornes basses pour MaskablePPO.
 - Réglage de la phase 5b : graines de réglage (100, 101) disjointes des graines de test (0 à 9).
 
 ## Chronologie
@@ -14,7 +14,7 @@ Règle : on note ici ce qui est fait, ce qui est décidé, et surtout **ce qui a
 - **Phase 3.** 30 entraînements à 100 000 pas : MaskablePPO 100 % sans défenseur, PPO et DQN 0 %. Puis 10 entraînements à 500 000 pas : PPO atteint 100 % (décollage entre 125 000 et 375 000 pas), DQN reste à 0 %.
 - **Phase 4.** Balayage de 27 défenseurs, niveaux M1, M2, M3. MaskablePPO contre M1 : 38 % à 100 000 pas, 20 % à 500 000 pas (instable : courbe jusqu'à 50 % vers 125 000 pas puis descente).
 - **Phase 5, ablation 1.** `+best` 48 %, `+curr` 46 % (non significatifs), `+stealth` à 10 : 8 % (nettement pire).
-- **Phase 5b (à lancer).** Voir `phases/phase-5-innovations/README.md`.
+- **Phase 5b (115 entraînements).** Réglage des hyperparamètres : MaskablePPO contre M1 passe de **37 % à 84 %** sur 10 graines de test (p = 1,4e-5). Validation 97,5 % contre test 84 % : malédiction du gagnant d'environ 13 points. Curriculum sans effet sur 10 graines (41 %), furtivité sans effet à 0,1 et 1, néfaste à 10. Voir `phases/phase-5-innovations/README.md`.
 
 ## Choix faits sans mesure (à justifier ou à tester)
 | Choix | Valeur | Où |
@@ -28,6 +28,7 @@ Règle : on note ici ce qui est fait, ce qui est décidé, et surtout **ce qui a
 
 ## Limites connues
 - Un seul réseau (`chain-4`) : la généralisation est l'objet de la phase 6.
+- Hyperparamètres réglés sur M1 et `chain-4` seulement.
 - 5 graines : le bruit d'un run à l'autre est d'environ ±10 points sur le taux de succès.
 - L'échelle de défenseurs est calibrée avec l'agent scripté cred-lookup, pas avec l'agent appris.
 - Dans la vidéo explicative, le réseau de neurones est une illustration (poids aléatoires), pas ton agent ; le point à 0 pas des courbes est un point d'ancrage.

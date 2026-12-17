@@ -1,0 +1,13 @@
+{
+  "trial": 22,
+  "validation_success": 0.975,
+  "default_validation_success": 0.4,
+  "hp": {
+    "learning_rate": 0.0003137314845923841,
+    "ent_coef": 0.009937482318993732,
+    "n_steps": 2048,
+    "batch_size": 256,
+    "gamma": 0.9981217925709395,
+    "gae_lambda": 0.9012242260739608
+  }
+}

@@ -18,7 +18,7 @@ from efm.report import _fmt, load as load_baselines
 ALGOS = ["maskable-ppo", "ppo", "dqn"]
 DEFS = ["none", "D0", "M1", "M2", "M3"]
 COLORS = {"maskable-ppo": "#2a6fdb", "ppo": "#d9822b", "dqn": "#7a7a7a"}
-_PALETTE = ["#1f9d55", "#c2185b", "#8e44ad", "#16a085", "#e67e22", "#34495e"]
+_PALETTE = ["#1f9d55", "#c2185b", "#8e44ad", "#16a085", "#b8860b", "#34495e", "#e91e63", "#00acc1", "#6d4c41", "#9e9d24"]
 
 
 def algos_in(rows: list) -> list:
@@ -116,10 +116,15 @@ def figure(rows: list, out: Path, preset: str = "chain-4", budget: int = 100_000
         ax.set_ylim(-3, 103)
         ax.grid(alpha=0.25)
     axes[0].set_ylabel("Taux de succès (%)")
-    axes[0].legend(frameon=False, loc="center right")
-    n = len({r["seed"] for r in rows if r["timesteps"] == budget})
-    fig.suptitle(f"{preset} : courbes d'apprentissage, budget {budget} pas (moyenne de {n} graines, bande = IC95)")
-    fig.tight_layout()
+    handles, labels = {}, []
+    for ax in axes:
+        for h_, l_ in zip(*ax.get_legend_handles_labels()):
+            if l_ not in handles:
+                handles[l_] = h_
+                labels.append(l_)
+    fig.legend([handles[l_] for l_ in labels], labels, frameon=False, loc="lower center", ncol=min(len(labels), 5))
+    fig.suptitle(f"{preset} : courbes d'apprentissage, budget {budget} pas (moyenne entre graines, 5 ou 10 selon la variante ; bande = IC95)")
+    fig.tight_layout(rect=(0, 0.06 * (1 + (len(labels) - 1) // 5), 1, 1))
     fig.savefig(out / f"train_curves_{budget}.png")
 
 
