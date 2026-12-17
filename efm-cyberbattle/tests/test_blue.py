@@ -1,0 +1,50 @@
+"""Défenseur appris (phase 6) : interface, coûts et masques. Tests rapides avec un attaquant scripté."""
+import numpy as np
+
+from efm.blue import (DefenderEnv, PolicyDefender, effective_availability, make_block_all_policy, noop_policy)
+from efm.envs import make_env
+from efm.evaluate import greedy_connect_policy
+
+
+def _env(max_steps=60):
+    rng = np.random.default_rng(0)
+    return DefenderEnv(lambda o, m: greedy_connect_policy(o, m, rng), "chain-4", max_steps=max_steps)
+
+
+def test_action_space_and_partial_observation():
+    env = _env()
+    obs, _ = env.reset(seed=0)
+    assert len(env.core.actions) == 51 and env.core.actions[0] == ("noop",)
+    assert obs.shape == env.observation_space.shape and obs.min() >= 0 and obs.max() <= 1
+    assert env.action_masks()[0]  # « rien » est toujours permis
+
+
+def test_blocking_now_costs_availability_unlike_the_simulator():
+    env = _env()
+    env.reset(seed=0)
+    pol = make_block_all_policy(env.core.actions)
+    for _ in range(12):
+        env.step(pol(None, env.action_masks()))
+    sim = env.att_env.unwrapped._defender_actuator.network_availability
+    assert sim == 1.0 and effective_availability(env.att_env.unwrapped.environment) < 0.75
+
+
+def test_masks_forbid_impossible_actions_and_reset_clears_state():
+    env = _env()
+    env.reset(seed=0)
+    i = env.core.actions.index(("block", "1_LinuxNode", "SSH"))
+    j = env.core.actions.index(("unblock", "1_LinuxNode", "SSH"))
+    assert env.action_masks()[i] and not env.action_masks()[j]
+    env.step(i)
+    assert not env.action_masks()[i] and env.action_masks()[j]
+    env.reset(seed=1)
+    assert env.action_masks()[i] and env.core.t == 0
+
+
+def test_policy_defender_plugs_into_the_attacker_env():
+    d = PolicyDefender(noop_policy, max_steps=30, seed=0)
+    env = make_env("chain-4", defender=d, max_steps=30)
+    env.reset(seed=0)
+    for _ in range(5):
+        env.step(int(np.flatnonzero(env.action_masks())[0]))
+    assert d.core is not None and d.core.t == 5 and d.pop_reimage_events() == 0

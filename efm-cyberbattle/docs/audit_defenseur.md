@@ -64,3 +64,19 @@ lors de cette vérification : notre wrapper sera écrit par nous.
 - Quelles actions donner au défenseur : réimage seul, ou aussi pare-feu et services ?
 - Quel coût attribuer au pare-feu (il n'en a aucun dans le simulateur) ?
 - Quelle observation (quels scans, quelle probabilité de détection) ?
+
+## 8. Premier essai du défenseur (`src/efm/blue.py`) : le pare-feu rend le jeu trivial
+Attaquant MaskablePPO figé (30 000 pas, sans défenseur), 5 épisodes de 1 000 pas sur `chain-4` :
+
+| Défenseur | Victoires de l'attaquant | Retour du défenseur | Disponibilité effective |
+|---|---|---|---|
+| Rien | 5/5 (en 348 pas) | -8 578 | 1,000 |
+| Aléatoire | 0/5 | -7 090 | 0,422 |
+| Tout bloquer (SSH et RDP partout) | 0/5 | -2 772 | 0,723 |
+| **Bloquer seulement SSH sur 1_LinuxNode** | **0/5** | **-556** | **0,944** |
+
+Une seule action, bloquer le port d'entrée du premier nœud, arrête l'attaquant pour toujours, à un coût minime.
+`chain-4` est une chaîne : il n'y a aucun autre chemin. Même constat par analyse sur `toyctf-small` : sans `Website`
+(un seul port SSH à bloquer), l'attaquant ne peut posséder que 3 nœuds sur les 6 exigés.
+Conséquence : avec le pare-feu, un défenseur appris convergerait vers cette coupure, et l'attaquant n'aurait rien à apprendre
+en retour. Pas de co-évolution possible sur ces réseaux.

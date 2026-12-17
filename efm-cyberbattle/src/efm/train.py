@@ -138,7 +138,8 @@ def _policy(algo: str, model) -> Callable:
 
 
 def run_training(algo: str, preset: str, defender: str, seed: int, timesteps: int, eval_episodes: int = 10,
-                 checkpoints: int = 4, max_steps: int = 1000, hp: Optional[Dict] = None) -> Dict:
+                 checkpoints: int = 4, max_steps: int = 1000, hp: Optional[Dict] = None,
+                 save_path: Optional[str] = None) -> Dict:
     """Entraîne puis évalue. Retourne {'curve': [{'timesteps', 'episodes': [...]}, ...], 'train_seconds': ...}.
 
     Variante `best` : la dernière entrée de la courbe est l'évaluation (sur les épisodes de TEST) du meilleur checkpoint,
@@ -185,6 +186,11 @@ def run_training(algo: str, preset: str, defender: str, seed: int, timesteps: in
         test = evaluate_flat_policy(_policy(base, loaded), preset, defender, eval_episodes, seed=10_000 + seed, max_steps=max_steps)
         curve[-1] = {"timesteps": done, "episodes": [e.to_dict() for e in test], "selected_at": best[1],
                      "val_success": best[0][0], "last_episodes": curve[-1]["episodes"]}
+    if save_path:  # modèle final (phase 6 : attaquant figé face au défenseur appris)
+        from pathlib import Path
+
+        Path(save_path).parent.mkdir(parents=True, exist_ok=True)
+        model.save(save_path)
     out = {"curve": curve, "train_seconds": round(train_s, 1)}
     if hp:
         out["hp"] = hp  # traçabilité : les hyperparamètres utilisés sont enregistrés dans la ligne de résultats
