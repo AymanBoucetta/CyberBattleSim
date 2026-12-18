@@ -139,3 +139,12 @@ def test_original_rules_are_unchanged_by_default():
     env = _env(firewall=False)
     o, _ = env.reset(seed=0)
     assert env.core.reimage_cooldown == 0 and o.shape == (27,)  # les modèles des phases 6a à 6c restent lisibles
+
+
+def test_coevo2_never_tests_an_attacker_on_its_own_training_defender():
+    from efm.coevo2 import unseen_learned
+
+    for n in (3, 5):
+        for s in range(n):
+            others = unseen_learned(s, n)
+            assert s not in others and len(set(others)) == 2

@@ -154,6 +154,29 @@ premier et s'arrêtent s'il échoue.
 défenseurs scriptés ; (2) relire les résultats à la recherche de régularités suspectes (comme 62,5 = 1 000 / 16) ;
 (3) relire le code ligne par ligne ; (4) un essai court sur la machine de développement.
 
-## Phase 6a bis (à lancer)
-`bash scripts/phase6a2.sh` : garde-fou, puis la phase 6a refaite avec la règle corrigée (5 graines, 500 000 pas).
-Résultats dans des fichiers séparés (`blue_k16_*`) : les anciens restent intacts pour le rapport.
+## Phase 6a bis : défenseur appris dans le jeu corrigé (5 graines, environ 50 min)
+`scripts/phase6a2.sh` (le garde-fou est passé : le script s'arrête sinon). Résultats : `docs/resultats/blue_k16.md`.
+
+| Défenseur (attente 16) | Victoires attaquant | Retour défenseur | Disponibilité | Réimages | Faux positifs |
+|---|---|---|---|---|---|
+| Rien | 100 % | -9 696 | 100 % | 0 | 0 |
+| Aléatoire | 14 % | -5 878 | 65 % | 125 | 43 |
+| Scripté (scan puis réimage) | 9 % | -4 496 | 73 % | 101 | 0 |
+| **Appris, 500 000 pas** | **4 %** | **-4 374** | **71 %** | **110** | **5** |
+
+**Contrôles de cohérence** (nouvelle méthode) : aucune trace du raccourci (101 à 118 réimages par graine, pas 62,5) ;
+la disponibilité correspond au nombre de réimages (écart inférieur à 0,015 sur chaque graine) ; peu de réimages de
+nœuds sains (3 à 7 par épisode, contre 26 à 33 avec l'ancienne règle).
+
+**Lecture.** Dans le jeu corrigé, le défenseur appris **apprend une défense honnête** (il scanne et réimage surtout des
+nœuds réellement compromis) et **atteint le niveau du défenseur scripté** : retour -4 374 contre -4 496 (p = 0,37),
+victoires de l'attaquant 4 % contre 9 % (p = 0,19). Il n'est pas significativement meilleur. Le résultat valide de la
+phase 6 est donc : un défenseur qui part de zéro apprend, en 200 000 à 300 000 pas, une défense aussi bonne que celle
+conçue à la main, sans tricher.
+
+## Phase 6b bis (à lancer) : co-entraînement dans le jeu corrigé
+`bash scripts/phase6b2.sh` (2 h à 2 h 30, reprenable, garde-fou en premier). Départ : le meilleur attaquant
+(`6c_long_s*_a3`, 700 000 pas contre M1) et le défenseur appris honnête de 6a bis. Bras **coevo** (à tour de rôle) et
+**fixe** (encore contre M1), même budget. Évaluation sur les scriptés de test et sur les défenseurs appris honnêtes des
+deux autres graines. Hypothèses écrites d'avance : **H5** coevo > fixe contre les défenseurs appris jamais vus ;
+**H6** coevo n'est pas pire que fixe de plus de 10 points sur les scriptés de test.

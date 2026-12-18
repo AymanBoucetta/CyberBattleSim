@@ -62,10 +62,10 @@ def _sb3_policy(model) -> Callable:
 class PoolDefender(DefenderAgent):
     """Défenseur appris tiré au début de chaque épisode dans un ensemble de versions (80 % la plus récente)."""
 
-    def __init__(self, policies: List[Callable], seed: int):
+    def __init__(self, policies: List[Callable], seed: int, reimage_cooldown: int = 0):
         from efm.blue import PolicyDefender
 
-        self.members = [PolicyDefender(p, seed=seed + i) for i, p in enumerate(policies)]
+        self.members = [PolicyDefender(p, seed=seed + i, reimage_cooldown=reimage_cooldown) for i, p in enumerate(policies)]
         self.rng = np.random.default_rng(seed)
         self.current = self.members[-1]
 
