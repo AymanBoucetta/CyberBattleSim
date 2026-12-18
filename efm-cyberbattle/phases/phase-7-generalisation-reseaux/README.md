@@ -46,3 +46,16 @@ de l'entraînement, et au-dessus de l'attaquant scripté.
 - Premier essai (1 graine, 100 000 pas, 7a) : entraînement 80 %, jamais vus 97 %, dessinés à la main 100 %, scripté 94 % / 93 %.
 - Code : `src/efm/netpool.py` (MultiNetEnv, évaluation sur réseau décrit), `src/efm/phase7a.py` (option `--defender`).
 - Sorties : `results/phase7_none_ayman.jsonl`, `results/phase7_M1_ayman.jsonl`.
+
+## Résultats 7a / 7b (3 graines d'attaquant, IC95)
+
+| | 7a sans défenseur | 7b contre M1 |
+|---|---|---|
+| Appris, réseaux générés jamais vus | 98,8 % ±5,4 | 73,8 % ±16,1 |
+| Appris, dessinés à la main | 100 % | 70,6 % ±26,6 |
+| Scripté, jamais vus | 94,3 % ±3,3 | 14,3 % ±3,3 |
+| Appris vs scripté (jamais vus, t apparié) | p = 0,16 | p = 0,0039 |
+
+H7 soutenue pour « l'appris réussit sur l'inconnu et bat le scripté face à M1 ». **Non conclue** pour l'écart entraînement/inconnu :
+l'échantillon d'entraînement évalué (6 réseaux, 8,7 machines en moyenne) est plus gros que les 12 jamais vus (6,6) ; contre M1
+la taille pèse beaucoup (entraînement 21 % < jamais vus 74 %, artefact de protocole). `scripts/phase7_detail.sh` refait la mesure à taille égale.

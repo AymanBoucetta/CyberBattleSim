@@ -47,7 +47,8 @@ def _eval_group(policy, specs, episodes: int, seed: int, max_steps: int, defende
     return float(np.mean([_rate(evaluate_spec(policy, s, episodes, seed, max_steps, defender)) for s in specs]))
 
 
-def run_seed(attacker_seed: int, timesteps: int, eval_episodes: int, max_steps: int, defender: str = "none") -> Dict:
+def run_seed(attacker_seed: int, timesteps: int, eval_episodes: int, max_steps: int, defender: str = "none",
+             detail: bool = False, save_dir: str | None = None) -> Dict:
     from sb3_contrib import MaskablePPO
 
     seed_everything(attacker_seed)
@@ -66,9 +67,20 @@ def run_seed(attacker_seed: int, timesteps: int, eval_episodes: int, max_steps: 
         return int(model.predict(obs, action_masks=mask, deterministic=False)[0])
 
     eval_seed = 10_000 + attacker_seed
+    if save_dir:
+        Path(save_dir).mkdir(parents=True, exist_ok=True)
+        model.save(str(Path(save_dir) / f"phase7_{defender}_s{attacker_seed}"))
     # on sous-échantillonne les réseaux d'entraînement évalués (sinon trop long) : 6 réseaux représentatifs
     train_sample = train_specs[::4]
+    par_reseau = None
+    if detail:  # taux par réseau + taille : permet de comparer train et jamais-vus A TAILLE ÉGALE
+        def per_net(seeds, specs):
+            return [{"seed": sd, "n": len(sp.machines),
+                     "rate": _rate(evaluate_spec(policy, sp, eval_episodes, eval_seed, max_steps, defender))}
+                    for sd, sp in zip(seeds, specs)]
+        par_reseau = {"train": per_net(TRAIN_SEEDS, train_specs), "heldout": per_net(HELDOUT_SEEDS, heldout_specs)}
     return {
+        "par_reseau": par_reseau,
         "attacker_seed": attacker_seed,
         "defender": defender,
         "timesteps": timesteps,
@@ -96,6 +108,8 @@ def main():
     ap.add_argument("--max-steps", type=int, default=1000)
     ap.add_argument("--defender", default="none", help="none (7a) | M1 | M2 | M3 (7b)")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--detail", action="store_true", help="taux par réseau (train + jamais vus) avec la taille")
+    ap.add_argument("--save-dir", default=None, help="dossier où sauver le modèle entraîné")
     args = ap.parse_args()
 
     # garde-fou : tous les réseaux de test sont entièrement solubles, et disjoints de l'entraînement
@@ -107,7 +121,7 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     rows = []
     for s in args.seeds:
-        row = run_seed(s, args.timesteps, args.eval_episodes, args.max_steps, args.defender)
+        row = run_seed(s, args.timesteps, args.eval_episodes, args.max_steps, args.defender, args.detail, args.save_dir)
         rows.append(row)
         with out.open("a") as f:
             f.write(json.dumps(row) + "\n")
