@@ -103,7 +103,7 @@ appris s'ajuste pour viser 30 à 70 % de victoires de l'attaquant. Deux bras au 
   et y est resté 74 à 87 % du temps, sans que l'attaquant gagne assez. Baisser la détection n'affaiblit donc pas
   le défenseur appris.
 - **Hypothèse** (cohérente avec les 26 à 33 réimages de nœuds sains de la phase 6a) : le défenseur appris réimage par
-  anticipation, sans attendre ses scans. La force qu'on réglait n'était pas celle qui compte. Testée en phase 6d.
+  anticipation, sans attendre ses scans. La force qu'on réglait n'était pas celle qui compte. Confirmée ensuite (voir la correction ci-dessous).
 - **Le bras long continue de progresser** : 55 % → 62 % sur les scriptés de test (p = 0,085) et 6 % → 14 % sur les
   défenseurs appris jamais vus (p = 0,14), 100 % contre M1 sur les 5 graines. C'est le meilleur attaquant à ce jour,
   mais il reste faible contre les défenseurs appris.
@@ -127,7 +127,7 @@ l'attaquant avancer. L'apprentissage a trouvé ce raccourci : c'est un cas de «
 - 6a : le défenseur appris n'est pas « plus malin » que le scripté ; sur 2 graines sur 5, il a trouvé la coupure.
 - 6b et 6c : le co-entraînement s'est joué contre ce défenseur qui coupe le réseau ; l'attaquant ne pouvait pas gagner,
   quelle que soit la détection. Cela explique l'échec du contrôleur de 6c (le défenseur n'a pas besoin de ses scans).
-  La phase 6d devient inutile : sa réponse est connue.
+  Le diagnostic prévu (6d) n'a pas été lancé : la reproduction par un script répond déjà à la question.
 - **Restent valides** : tous les résultats de l'attaquant contre les défenseurs scriptés (qui ne font pas cela),
   dont la généralisation de l'entraînement long contre M1 (12 % → 62 % sur les défenseurs de test).
 
