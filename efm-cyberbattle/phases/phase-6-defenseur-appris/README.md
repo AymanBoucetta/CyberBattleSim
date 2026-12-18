@@ -84,3 +84,16 @@ pour que l'attaquant gagne une partie raisonnable des épisodes (difficulté ada
 Détection 0,5 ; coûts de récompense (2 par nœud compromis, 10 x perte de disponibilité, +10 / -8) ; récompense x 0,01
 pour l'apprentissage ; hyperparamètres par défaut de MaskablePPO pour le défenseur (n_steps 2048) ; 500 000 pas (6a) ;
 80 % / 20 % pour le tirage des adversaires ; défenseurs de test ; 3 cycles de 100 000 pas (6b).
+
+## Phase 6c (à lancer) : co-entraînement équilibré
+`bash scripts/phase6c.sh` (environ 2 h 30, reprenable). Corrige la cause de l'échec de 6b : la probabilité de
+détection du défenseur appris s'ajuste pour que l'attaquant gagne entre 30 % et 70 % de ses épisodes d'entraînement
+(pas de 0,05 sur les 20 derniers épisodes, entre 0,05 et 0,5, départ 0,25). Deux bras au même budget
+(3 x 100 000 pas), partant du meilleur attaquant de 6b (`fixe_s*_a3`) :
+- **long** : l'attaquant continue contre M1 ;
+- **adapt** : co-entraînement attaquant / défenseur appris à difficulté adaptative.
+
+Évaluation sur les défenseurs scriptés de test et, nouveau, sur des **défenseurs appris jamais vus** (ceux de la phase 6a
+des deux graines suivantes, à pleine force). Hypothèses écrites d'avance : **H3** adapt > long contre les défenseurs
+appris jamais vus ; **H4** adapt n'est pas pire que long sur les scriptés de test (écart supérieur à -10 points).
+Choix non mesurés : bande 30–70 %, fenêtre de 20 épisodes, pas de 0,05, bornes 0,05–0,5.

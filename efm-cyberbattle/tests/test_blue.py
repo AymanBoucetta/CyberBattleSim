@@ -88,3 +88,28 @@ def test_coevolution_pools_and_random_scripted_defender():
     env.reset(seed=0)
     env.step(int(np.flatnonzero(env.action_masks())[0]))
     assert pd.current.core.t == 1
+
+
+def test_adaptive_difficulty_controller_keeps_the_game_balanced():
+    from efm.coevo import PoolDefender
+    from efm.coevo_adapt import P_MAX, P_MIN, P_START, STEP, WINDOW, AdaptiveAttackerEnv, Difficulty
+
+    c = Difficulty()
+    for _ in range(WINDOW):
+        c.record(False)  # l'attaquant perd tout : le défenseur doit faiblir
+    assert abs(c.p - (P_START - STEP)) < 1e-9
+    for _ in range(WINDOW):
+        c.record(True)  # l'attaquant gagne tout : le défenseur doit se renforcer
+    assert abs(c.p - P_START) < 1e-9
+    for _ in range(100 * WINDOW):
+        c.record(True)
+    assert c.p == P_MAX
+    for _ in range(100 * WINDOW):
+        c.record(False)
+    assert abs(c.p - P_MIN) < 1e-9
+    pool = PoolDefender([noop_policy], seed=0)
+    env = AdaptiveAttackerEnv(make_env("chain-4", defender=pool, max_steps=3), Difficulty(0.2), pool)
+    env.reset(seed=0)
+    for _ in range(3):
+        env.step(int(np.flatnonzero(env.action_masks())[0]))
+    assert pool.members[0].detect_prob == 0.2 and len(env.ctrl.history) == 1
