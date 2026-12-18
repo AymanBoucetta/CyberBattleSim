@@ -43,15 +43,44 @@ Par graine (retour appris / scripté) : 1 : -1 609 / -4 081 ; 3 : -1 672 / -4 02
   Les graines 0 et 4 pourraient basculer avec plus d'entraînement : non vérifié.
 - Conclusion prudente : meilleur sur 3 graines sur 5, égal sur 2, **pas encore significatif** avec 5 graines.
 
-## Phase 6b (à lancer) : co-entraînement et question de recherche
-`bash scripts/phase6b.sh` (2 à 3 h, reprenable). Trois bras, même budget d'attaquant (3 x 100 000 pas), partant des
-modèles de la phase 6a :
-- **coevo** : attaquant et défenseur s'entraînent à tour de rôle (3 cycles), adversaire tiré à 80 % dans la version la
-  plus récente et 20 % dans une plus ancienne ;
-- **fixe** : l'attaquant continue contre M1 seul ;
-- **aléatoire** : l'attaquant continue contre un défenseur scripté aux paramètres tirés à chaque épisode.
+## Phase 6b : co-entraînement et question de recherche (15 entraînements, 5 graines)
+`scripts/phase6b.sh`. Trois bras au même budget d'attaquant (3 x 100 000 pas), partant des modèles de la phase 6a :
+**coevo** (attaquant et défenseur appris à tour de rôle, adversaire tiré à 80 % dans la version la plus récente),
+**fixe** (l'attaquant continue contre M1), **aléatoire** (défenseur scripté aux paramètres tirés à chaque épisode).
+Défenseurs de test, jamais vus : M2, M3, P0.4c2f2, P0.6c3f4. Hypothèses écrites d'avance : H1 coevo > fixe,
+H2 coevo > aléatoire. Succès de l'attaquant (moyenne de 5 graines, 20 épisodes par défenseur) ;
+résultats complets : `docs/resultats/coevo.md`.
 
-Défenseurs de test, jamais vus à l'entraînement : M2, M3, P0.4c2f2, P0.6c3f4. Hypothèses écrites d'avance :
-**H1** coevo > fixe et **H2** coevo > aléatoire (succès moyen de l'attaquant sur ces défenseurs, tests t appariés).
-Sortie supplémentaire : matrice croisée des attaquants et défenseurs de chaque cycle.
-Risque connu : si tous les bras restent proches de 0 % sur les défenseurs de test, le test n'aura pas de pouvoir.
+| Bras | M1 | M2 | M3 | P0.4c2f2 | P0.6c3f4 | Moyenne sur les défenseurs de test |
+|---|---|---|---|---|---|---|
+| Départ (a0, 100 000 pas contre M1) | 67 % | 25 % | 0 % | 12 % | 9 % | 12 % |
+| coevo (contre le défenseur appris) | 9 % | 3 % | 3 % | 3 % | 0 % | **2 %** |
+| fixe (contre M1) | 100 % | 77 % | 37 % | 59 % | 46 % | **55 %** |
+| aléatoire (scriptés tirés au hasard) | 42 % | 8 % | 1 % | 7 % | 9 % | **6 %** |
+
+Tests appariés par graine : **H1 rejetée, et dans le sens inverse** (coevo 2 % contre fixe 55 %, p = 7,7e-5) ;
+H2 non significative (p = 0,33). Fixe contre départ : +43 points, p = 5,8e-5 (5 graines sur 5).
+Matrice croisée du bras coevo : l'attaquant de chaque cycle ne gagne presque jamais contre aucun défenseur appris
+(au plus 8 %, puis 0 % dès le cycle 1).
+
+**Lecture.**
+- **Le résultat positif, inattendu : un attaquant entraîné plus longtemps contre M1 généralise.** Avec 300 000 pas de
+  plus contre M1 seul, il passe de 12 % à 55 % sur des défenseurs qu'il n'a jamais vus (M2 : 25 % → 77 %).
+  En phase 5d, entraîné directement contre M2 pendant 500 000 pas, il plafonnait à 6 %.
+- **Le co-entraînement échoue parce que le défenseur appris est trop fort.** Dès le départ, il arrête l'attaquant
+  à 98 %. L'attaquant ne gagne presque jamais pendant son entraînement, n'a plus de signal de victoire, et
+  **désapprend** : même contre M1, il tombe de 67 % à 9 %.
+- **Même mécanisme pour le bras aléatoire** : le tirage contient des défenseurs très durs (probabilité 0,7, capacité 3,
+  fréquence 2) ; l'attaquant se dégrade (M1 : 67 % → 42 %), avec des effondrements soudains (graine 2 : 75 % sur M2
+  au cycle 2, puis 5 % au cycle 3).
+- **Conclusion transversale (phases 5d et 6b) : un attaquant progresse contre un adversaire qu'il peut battre, et se
+  détruit contre un adversaire trop fort.** C'est un problème connu de l'apprentissage compétitif : si l'un des deux
+  gagne toujours, l'autre ne reçoit plus d'information utile.
+
+**Ce que ça change.** Pour un co-entraînement utile, il faut garder le jeu équilibré : ajuster la force du défenseur
+pour que l'attaquant gagne une partie raisonnable des épisodes (difficulté adaptative). C'est l'objet de la phase 6c.
+
+## Choix non mesurés
+Détection 0,5 ; coûts de récompense (2 par nœud compromis, 10 x perte de disponibilité, +10 / -8) ; récompense x 0,01
+pour l'apprentissage ; hyperparamètres par défaut de MaskablePPO pour le défenseur (n_steps 2048) ; 500 000 pas (6a) ;
+80 % / 20 % pour le tirage des adversaires ; défenseurs de test ; 3 cycles de 100 000 pas (6b).
