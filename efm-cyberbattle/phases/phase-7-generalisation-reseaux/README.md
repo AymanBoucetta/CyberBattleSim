@@ -10,7 +10,7 @@ soi-même dans un fichier. Tout reste abstrait, dans CyberBattleSim : rien n'est
 2. **Vocabulaire MITRE ATT&CK** (`src/efm/attack.py`) : chaque action abstraite porte le nom de la technique qu'elle
    représente — T1083 (File and Directory Discovery), T1552.001 (Credentials In Files), T1021.004 (Remote Services:
    SSH), T1046 (Network Service Discovery). Ce sont des étiquettes sur des actions de simulation, rien d'opérationnel.
-3. **Vocabulaire commun** : tous les réseaux partagent le même espace d'observation (487) et d'actions (4589), quelle
+3. **Vocabulaire commun** : tous les réseaux partagent le même espace d'observation (727) et d'actions (4589), quelle
    que soit leur taille ou leur forme — condition pour qu'UN modèle serve sur tous (vérifié sur 4 réseaux différents).
 4. **Vérificateur de solubilité** (`src/efm/solver.py`) : par un simple parcours, dit combien de machines un attaquant
    parfait peut prendre. Sert de garde-fou : on n'entraîne jamais sur un réseau impossible.
@@ -18,6 +18,12 @@ soi-même dans un fichier. Tout reste abstrait, dans CyberBattleSim : rien n'est
    (arbre couvrant + liens supplémentaires). Vérifié sur 30 graines.
 
 Vérification rapide : un attaquant MaskablePPO entraîné sur un réseau généré de 9 machines atteint 100 % en 15 000 pas.
+
+**Bug trouvé et corrigé à la revue de code (18 décembre)** : une borne du simulateur égale au nombre de machines fait
+déborder l'observation quand la dernière machine est découverte (IndexError). Corrigé : le simulateur reçoit une borne
+d'un cran au-dessus du plus grand réseau autorisé (`NODE_BOUND = MAX_NODES + 1`). Deux tests de non-régression ajoutés
+(le plus grand réseau se prend entièrement ; un réseau trop grand est refusé). Également : une machine « centrale » peut
+révéler plus de 5 voisins en une action (borne par défaut du simulateur levée).
 
 ## Phase 7a (à préparer) : entraîner sur beaucoup de réseaux, tester sur des réseaux jamais vus
 Un attaquant entraîné sur N réseaux générés (un tiré au hasard à chaque épisode), évalué sur :
@@ -27,5 +33,5 @@ Hypothèse à écrire avant les résultats : le taux de réussite sur les résea
 réseaux d'entraînement (il a appris à attaquer, pas un réseau par cœur).
 
 ## Choix non mesurés (à décider avant de lancer)
-Bornes communes (13 machines, 13 identifiants) ; sémantique d'une machine (un service SSH, deux vulnérabilités
+Bornes communes (12 machines, 12 identifiants ; le simulateur reçoit une borne un cran au-dessus) ; sémantique d'une machine (un service SSH, deux vulnérabilités
 locales) ; tailles générées (4 à 10 machines) ; probabilité de liens supplémentaires (0,3).

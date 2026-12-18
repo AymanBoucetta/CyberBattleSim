@@ -37,9 +37,16 @@ from cyberbattle.simulation import model as m
 from efm.attack import FILE_DISCOVERY, CREDS_IN_FILES, EFM_IDENTIFIERS
 
 # Bornes communes à TOUS les réseaux chargés : un réseau plus petit est simplement rembourré. L'attaquant voit donc
-# toujours le même espace, condition pour qu'un seul modèle serve sur plusieurs réseaux (voir factory : maximum_node_count).
-MAX_NODES = 13
-MAX_CREDENTIALS = 13
+# toujours le même espace, condition pour qu'un seul modèle serve sur plusieurs réseaux.
+#
+# RÈGLE DES BORNES (voir efm/envs/factory.py) : le simulateur veut une borne STRICTEMENT supérieure au nombre réel de
+# machines et d'identifiants, sinon `discovered_node_count`, un Discrete(borne), déborde quand TOUT est découvert
+# (vérifié : un réseau de 13 machines avec une borne de 13 lève IndexError au moment où la 13e est prise).
+# Donc : MAX_* = plus grand réseau autorisé ; NODE_BOUND / CRED_BOUND = la borne passée au simulateur, un cran au-dessus.
+MAX_NODES = 12
+MAX_CREDENTIALS = 12
+NODE_BOUND = MAX_NODES + 1
+CRED_BOUND = MAX_CREDENTIALS + 1
 _ALLOW = [m.FirewallRule("SSH", m.RulePermission.ALLOW), m.FirewallRule("HTTPS", m.RulePermission.ALLOW)]
 _FIREWALL = m.FirewallConfiguration(incoming=_ALLOW, outgoing=_ALLOW)
 
@@ -114,7 +121,10 @@ def make_spec_env(spec: "NetSpec", defender="none", max_steps: int = 2000, own_a
     goal_n = own_atleast if own_atleast is not None else len(reachable_from_start(spec))
     agent = make_defender(defender) if isinstance(defender, str) else defender
     core = CyberBattleEnv(
-        initial_environment=spec.to_environment(), maximum_node_count=MAX_NODES, maximum_total_credentials=MAX_CREDENTIALS,
+        initial_environment=spec.to_environment(), maximum_node_count=NODE_BOUND, maximum_total_credentials=CRED_BOUND,
+        # une machine peut révéler les identifiants de TOUS ses voisins en une action (T1552.001) : la borne par
+        # défaut du simulateur (5) l'interdirait dès qu'une machine a plus de 5 voisins.
+        maximum_discoverable_credentials_per_action=CRED_BOUND,
         defender_agent=agent, attacker_goal=AttackerGoal(own_atleast=goal_n, own_atleast_percent=0.0, low_availability=2.0),
         throws_on_invalid_actions=False, observation_padding=True)
     env: gym.Env = TimeLimit(core, max_episode_steps=max_steps)

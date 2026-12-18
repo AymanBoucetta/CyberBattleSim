@@ -15,6 +15,8 @@ from efm.solver import reachable_from_start
 
 def generate(seed: int, min_nodes: int = 4, max_nodes: int = 10, extra_link_prob: float = 0.3) -> NetSpec:
     """Un réseau soluble, reproductible pour une graine donnée."""
+    if not 1 <= min_nodes <= max_nodes <= MAX_NODES:
+        raise ValueError(f"tailles invalides : 1 <= {min_nodes} <= {max_nodes} <= {MAX_NODES} doit tenir")
     rng = np.random.default_rng(seed)
     n = int(rng.integers(min_nodes, max_nodes + 1))
     names = [f"m{i}" for i in range(n)]
