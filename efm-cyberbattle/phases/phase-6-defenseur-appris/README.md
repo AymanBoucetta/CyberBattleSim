@@ -108,7 +108,28 @@ appris s'ajuste pour viser 30 à 70 % de victoires de l'attaquant. Deux bras au 
   défenseurs appris jamais vus (p = 0,14), 100 % contre M1 sur les 5 graines. C'est le meilleur attaquant à ce jour,
   mais il reste faible contre les défenseurs appris.
 
-## Phase 6d (à lancer, environ 15 min) : le défenseur appris a-t-il besoin de ses scans ?
-`uv run python -m efm.diag_blind --seeds 5 --workers 5`. Défenseur appris (6a) et défenseur scripté, détection de 0 à
-0,5, contre l'attaquant `fixe_s*_a3`. Si le défenseur appris reste aussi fort à détection 0, il est « aveugle » et le
-réglage d'équilibre devra porter sur un autre levier (par exemple un budget de réimages).
+## Correction importante : le défenseur appris exploite une faille des règles (vérifié le 18 décembre)
+Le « défenseur appris plus efficace » des graines 1 et 3 n'a pas appris une meilleure défense : il garde **le premier
+nœud de la chaîne (1_LinuxNode) en réimage permanent**. Un réimage dure 16 pas ; il le relance dès que le nœud revient.
+L'attaquant ne peut alors plus jamais sortir de son nœud de départ. Preuves :
+- graines 1 et 3 : 62,65 et 63,2 réimages par épisode, soit 1 000 / 16 = 62,5 ; disponibilité 0,8337 et 0,8324,
+  soit exactement 5 nœuds sur 6 en marche (0,8333) ;
+- un défenseur scripté trivial « réimager 1_LinuxNode dès qu'il revient », **sans aucun scan** (détection 0), donne
+  le même résultat contre un attaquant qui gagne 100 % sans défenseur : 0 % de victoires, retour -1 574 (appris :
+  -1 609 et -1 672), disponibilité 0,843, 59 réimages.
+
+**Ce n'est pas une erreur du code** (il fait ce qui était spécifié, testé ci-dessus), **c'est une faille de la
+conception** : réimager sans limite un nœud qui est un passage obligé revient à le couper du réseau, exactement comme
+le blocage d'un port (section 3 de l'audit). Coût pour le défenseur : 1/6 de disponibilité, bien moins que de laisser
+l'attaquant avancer. L'apprentissage a trouvé ce raccourci : c'est un cas de « specification gaming ».
+
+**Conséquences sur les résultats :**
+- 6a : le défenseur appris n'est pas « plus malin » que le scripté ; sur 2 graines sur 5, il a trouvé la coupure.
+- 6b et 6c : le co-entraînement s'est joué contre ce défenseur qui coupe le réseau ; l'attaquant ne pouvait pas gagner,
+  quelle que soit la détection. Cela explique l'échec du contrôleur de 6c (le défenseur n'a pas besoin de ses scans).
+  La phase 6d devient inutile : sa réponse est connue.
+- **Restent valides** : tous les résultats de l'attaquant contre les défenseurs scriptés (qui ne font pas cela),
+  dont la généralisation de l'entraînement long contre M1 (12 % → 62 % sur les défenseurs de test).
+
+**Correction prévue** : un budget de réimages par épisode pour le défenseur, pour qu'il ne puisse plus tenir un nœud
+éteint en permanence et doive choisir quand réimager (donc utiliser ses scans).

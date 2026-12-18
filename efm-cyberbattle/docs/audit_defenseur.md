@@ -80,3 +80,9 @@ Une seule action, bloquer le port d'entrée du premier nœud, arrête l'attaquan
 (un seul port SSH à bloquer), l'attaquant ne peut posséder que 3 nœuds sur les 6 exigés.
 Conséquence : avec le pare-feu, un défenseur appris convergerait vers cette coupure, et l'attaquant n'aurait rien à apprendre
 en retour. Pas de co-évolution possible sur ces réseaux.
+
+## 9. Deuxième raccourci trouvé par l'apprentissage : le réimage permanent du nœud d'entrée
+Sans limite de réimages, réimager `1_LinuxNode` dès qu'il revient (tous les 16 pas) le garde hors service et bloque
+l'attaquant pour toujours, pour 1/6 de disponibilité (vérifié : 0 % de victoires, disponibilité 0,843, aucun scan).
+Le défenseur appris de la phase 6a l'a découvert sur 2 graines sur 5. Comme le pare-feu, c'est une coupure du seul
+passage de la chaîne. Correction : budget de réimages par épisode.
