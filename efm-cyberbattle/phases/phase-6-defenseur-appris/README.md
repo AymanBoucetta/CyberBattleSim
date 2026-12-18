@@ -131,5 +131,29 @@ l'attaquant avancer. L'apprentissage a trouvé ce raccourci : c'est un cas de «
 - **Restent valides** : tous les résultats de l'attaquant contre les défenseurs scriptés (qui ne font pas cela),
   dont la généralisation de l'entraînement long contre M1 (12 % → 62 % sur les défenseurs de test).
 
-**Correction prévue** : un budget de réimages par épisode pour le défenseur, pour qu'il ne puisse plus tenir un nœud
-éteint en permanence et doive choisir quand réimager (donc utiliser ses scans).
+## Règle corrigée et garde-fou (18 décembre)
+**Règle** : après un réimage, un nœud doit rester en service au moins 16 pas (la durée d'un réimage) avant d'être
+réimagé de nouveau (`reimage_cooldown`). La valeur a été **mesurée**, pas choisie : attaquant réglé contre M1, 10 épisodes.
+
+| Attente | Raccourci « nœud d'entrée » | Défense honnête (scan puis réimage) | Aveugle aléatoire | Aveugle « tout réimager » |
+|---|---|---|---|---|
+| 0 (règles d'origine) | attaquant 0 %, retour -1 587 | 0 %, -3 754 | 0 %, -7 698 | 0 %, -9 745 |
+| **16** | **attaquant 100 %**, -9 362 | **20 %, -4 836** | 10 %, -5 878 | 30 %, -6 011 |
+| 32 | 100 % | 60 % | | |
+| 64 | 100 % | 90 % | | |
+
+Avec 16 pas, le raccourci ne marche plus du tout, et la défense honnête a le **meilleur retour** de toutes : un défenseur
+qui apprend devra donc utiliser ses scans. Au-delà (32, 64), la défense honnête devient trop faible.
+
+**Garde-fou** (`src/efm/check_game.py`) : avant toute expérience, des défenseurs scriptés tricheurs et un défenseur
+honnête jouent contre un attaquant figé ; le script refuse le jeu si un tricheur suffit ou fait mieux que l'honnête.
+Vérifié : il **refuse** les règles d'origine et **accepte** l'attente de 16 pas. Les scripts d'expérience le lancent en
+premier et s'arrêtent s'il échoue.
+
+**Méthode adoptée désormais**, avant chaque expérience : (1) chercher les raccourcis possibles et les tester comme
+défenseurs scriptés ; (2) relire les résultats à la recherche de régularités suspectes (comme 62,5 = 1 000 / 16) ;
+(3) relire le code ligne par ligne ; (4) un essai court sur la machine de développement.
+
+## Phase 6a bis (à lancer)
+`bash scripts/phase6a2.sh` : garde-fou, puis la phase 6a refaite avec la règle corrigée (5 graines, 500 000 pas).
+Résultats dans des fichiers séparés (`blue_k16_*`) : les anciens restent intacts pour le rapport.

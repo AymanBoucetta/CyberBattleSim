@@ -1,0 +1,31 @@
+Traceback (most recent call last):
+  File "/root/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/runpy.py", line 196, in _run_module_as_main
+    return _run_code(code, main_globals, None,
+  File "/root/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/runpy.py", line 86, in _run_code
+    exec(code, run_globals)
+  File "/home/claude/cyberbattlesim/efm-cyberbattle/src/efm/check_game.py", line 72, in <module>
+    main()
+  File "/home/claude/cyberbattlesim/efm-cyberbattle/src/efm/check_game.py", line 68, in main
+    sys.exit(0 if check(a.attacker, a.cooldown, a.episodes) else 1)
+  File "/home/claude/cyberbattlesim/efm-cyberbattle/src/efm/check_game.py", line 28, in check
+    env = DefenderEnv(load_attacker(attacker_path, seed=seed), "chain-4", max_steps=1000, reimage_cooldown=cooldown)
+  File "/home/claude/cyberbattlesim/efm-cyberbattle/src/efm/blue.py", line 360, in load_attacker
+    model = MaskablePPO.load(path, device="cpu")
+  File "/home/claude/efm-cyberbattle/.venv/lib/python3.10/site-packages/stable_baselines3/common/base_class.py", line 681, in load
+    data, params, pytorch_variables = load_from_zip_file(
+  File "/home/claude/efm-cyberbattle/.venv/lib/python3.10/site-packages/stable_baselines3/common/save_util.py", line 403, in load_from_zip_file
+    file = open_path(load_path, "r", verbose=verbose, suffix="zip")
+  File "/root/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/functools.py", line 889, in wrapper
+    return dispatch(args[0].__class__)(*args, **kw)
+  File "/home/claude/efm-cyberbattle/.venv/lib/python3.10/site-packages/stable_baselines3/common/save_util.py", line 240, in open_path_str
+    return open_path_pathlib(pathlib.Path(path), mode, verbose, suffix)
+  File "/home/claude/efm-cyberbattle/.venv/lib/python3.10/site-packages/stable_baselines3/common/save_util.py", line 291, in open_path_pathlib
+    return open_path_pathlib(path, mode, verbose, suffix)
+  File "/home/claude/efm-cyberbattle/.venv/lib/python3.10/site-packages/stable_baselines3/common/save_util.py", line 272, in open_path_pathlib
+    raise error
+  File "/home/claude/efm-cyberbattle/.venv/lib/python3.10/site-packages/stable_baselines3/common/save_util.py", line 264, in open_path_pathlib
+    return open_path(path.open("rb"), mode, verbose, suffix)
+  File "/root/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/pathlib.py", line 1119, in open
+    return self._accessor.open(self, mode, buffering, encoding, errors,
+FileNotFoundError: [Errno 2] No such file or directory: 'att_hpM1_s0.zip.zip'
+code 1

@@ -40,6 +40,8 @@ OWNED_COST = 2.0  # par nœud compromis et par pas
 TP_REWARD = 10.0  # réimage d'un nœud réellement compromis
 FP_COST = 8.0  # réimage d'un nœud sain
 SLA_COST = 10.0  # par pas, multiplié par la perte de disponibilité (0 à 1)
+REIMAGE_COOLDOWN = 0  # pas d'attente imposés après le retour d'un nœud réimagé avant de pouvoir le réimager de nouveau ;
+#   0 = règles d'origine (le nœud d'entrée peut être tenu éteint en permanence : audit, section 9)
 REWARD_SCALE = 0.01  # l'apprentissage voit la récompense x 0,01 (ordres de grandeur ~1) ; les rapports gardent l'échelle brute
 REIMAGE_STEPS = DefenderAgentActions.REIMAGING_DURATION + 1  # 16 pas mesurés (voir l'audit)
 
@@ -80,6 +82,7 @@ class BlueCore:
     detect_prob: float = DETECT_PROB
     seed: Optional[int] = None
     firewall: bool = False
+    reimage_cooldown: int = REIMAGE_COOLDOWN
     nodes: List[str] = field(init=False)
     actions: List[Tuple] = field(init=False)
 
@@ -96,7 +99,8 @@ class BlueCore:
         self.rng = np.random.default_rng(self.seed)
         self._actuator: Optional[DefenderAgentActions] = None
         port_feats = sum(len(p) * 2 for p in self.ports.values()) if self.firewall else 0
-        self.obs_size = len(self.nodes) * 5 + port_feats + 2
+        self.per_node = 6 if self.reimage_cooldown else 5  # + temps d'attente restant, seulement si la règle est active
+        self.obs_size = len(self.nodes) * self.per_node + port_feats + 2
         self.reset(self.environment)
 
     # --- épisode ---------------------------------------------------------------------------------------------
@@ -108,6 +112,7 @@ class BlueCore:
         self.alert = {n: 0.0 for n in self.nodes}
         self.last_scan = {n: None for n in self.nodes}
         self.last_alert = {n: None for n in self.nodes}
+        self.last_reimage = {n: None for n in self.nodes}
         self.events = {"tp": 0, "fp": 0, "reimages": 0, "scans": 0, "detections": 0}
         self.step_bonus = 0.0
 
@@ -122,8 +127,10 @@ class BlueCore:
                 continue
             node = env.get_node(a[1])
             running = node.status == model.MachineStatus.Running
-            if kind in ("scan", "reimage"):
+            if kind == "scan":
                 mask[i] = running
+            elif kind == "reimage":
+                mask[i] = running and self._cooldown_left(a[1]) == 0
             elif kind in ("block", "unblock"):
                 blocked = _port_blocked(node, a[2])
                 mask[i] = (not blocked) if kind == "block" else blocked
@@ -131,6 +138,12 @@ class BlueCore:
                 svc = next(s for s in node.services if s.name == a[2])
                 mask[i] = running and (svc.running if kind == "stop" else not svc.running)
         return mask
+
+    def _cooldown_left(self, n: str) -> int:
+        """Pas restants avant de pouvoir réimager n de nouveau (réimage : REIMAGE_STEPS pas, puis l'attente)."""
+        if not self.reimage_cooldown or self.last_reimage[n] is None:
+            return 0
+        return max(0, self.last_reimage[n] + REIMAGE_STEPS + self.reimage_cooldown - self.t)
 
     def _age(self, t0: Optional[int]) -> float:
         return 1.0 if t0 is None else min(1.0, (self.t - t0) / self.max_steps)
@@ -142,6 +155,8 @@ class BlueCore:
             obs += [float(node.status == model.MachineStatus.Running), self.alert[n],
                     self._age(self.last_scan[n]), self._age(self.last_alert[n]),
                     self._reimage_left(n)]
+            if self.reimage_cooldown:
+                obs.append(self._cooldown_left(n) / (REIMAGE_STEPS + self.reimage_cooldown))
         for n in (self.nodes if self.firewall else []):
             node = env.get_node(n)
             for p in self.ports[n]:
@@ -180,6 +195,7 @@ class BlueCore:
             n = a[1]
             compromised = environment.get_node(n).agent_installed
             actuator.reimage_node(n)
+            self.last_reimage[n] = t
             self.events["reimages"] += 1
             self.events["tp" if compromised else "fp"] += 1
             self.step_bonus = TP_REWARD if compromised else -FP_COST
@@ -222,14 +238,16 @@ class PolicyDefender(DefenderAgent):
     l'évaluation de l'attaquant. Se réinitialise seul à chaque nouvel épisode (t == 1)."""
 
     def __init__(self, policy: Callable[[np.ndarray, np.ndarray], int], max_steps: int = 1000,
-                 detect_prob: float = DETECT_PROB, seed: Optional[int] = None, firewall: bool = False):
+                 detect_prob: float = DETECT_PROB, seed: Optional[int] = None, firewall: bool = False,
+                 reimage_cooldown: int = REIMAGE_COOLDOWN):
         self.policy, self.max_steps, self.detect_prob, self.seed = policy, max_steps, detect_prob, seed
-        self.firewall = firewall
+        self.firewall, self.reimage_cooldown = firewall, reimage_cooldown
         self.core: Optional[BlueCore] = None
 
     def step(self, environment, actions, t: int):
         if self.core is None:
-            self.core = BlueCore(environment, self.max_steps, self.detect_prob, self.seed, self.firewall)
+            self.core = BlueCore(environment, self.max_steps, self.detect_prob, self.seed, self.firewall,
+                                 self.reimage_cooldown)
         if t == 1:
             self.core.reset(environment)
         self.core.environment, self.core._actuator, self.core.t = environment, actions, t
@@ -249,12 +267,12 @@ class DefenderEnv(gym.Env):
     metadata: Dict = {}
 
     def __init__(self, attacker: AttackerPolicy, preset: str = "chain-4", max_steps: int = 1000,
-                 detect_prob: float = DETECT_PROB, firewall: bool = False):
+                 detect_prob: float = DETECT_PROB, firewall: bool = False, reimage_cooldown: int = REIMAGE_COOLDOWN):
         self.attacker, self.max_steps = attacker, max_steps
         self.puppet = PuppetDefender()
         self.att_env = make_env(preset, defender=self.puppet, max_steps=max_steps)
         cbs = self.att_env.unwrapped
-        self.core = BlueCore(cbs.environment, max_steps, detect_prob, firewall=firewall)
+        self.core = BlueCore(cbs.environment, max_steps, detect_prob, firewall=firewall, reimage_cooldown=reimage_cooldown)
         self.puppet.core = self.core
         self.action_space = spaces.Discrete(len(self.core.actions))
         self.observation_space = spaces.Box(0.0, 1.0, shape=(self.core.obs_size,), dtype=np.float32)
@@ -296,21 +314,29 @@ def make_random_policy(seed: int = 0):
     return lambda obs, mask: int(rng.choice(np.flatnonzero(mask)))
 
 
-def make_scan_reimage_policy(core_actions: List[Tuple], seed: int = 0):
+def make_scan_reimage_policy(core_actions: List[Tuple], seed: int = 0, per_node: int = 5):
     """Référence scriptée dans NOTRE interface, au budget de M3 (un scan par pas, détection 0,5) : réimage dès qu'une
-    alerte est levée, sinon scanne un nœud en marche tiré au hasard. Le défenseur appris doit faire mieux que ça."""
+    alerte est levée, sinon scanne un nœud en marche tiré au hasard. Le défenseur appris doit faire mieux que ça.
+    per_node = BlueCore.per_node (caractéristiques par nœud dans l'observation, 6 avec la règle d'attente)."""
     rng = np.random.default_rng(seed)
     nodes = [a[1] for a in core_actions if a[0] == "scan"]
 
     def policy(obs, mask) -> int:
         for k, n in enumerate(nodes):  # alerte = 2e caractéristique du nœud k
             i = core_actions.index(("reimage", n))
-            if obs[k * 5 + 1] > 0.5 and mask[i]:
+            if obs[k * per_node + 1] > 0.5 and mask[i]:
                 return i
         scans = [i for i, a in enumerate(core_actions) if a[0] == "scan" and mask[i]]
         return int(rng.choice(scans)) if scans else 0
 
     return policy
+
+
+def make_hold_entry_policy(core_actions: List[Tuple], node: str = "1_LinuxNode"):
+    """Le raccourci trouvé par l'apprentissage (audit, section 9) : réimager le nœud d'entrée dès que c'est permis,
+    sans aucun scan. Sert de test : si ce script arrête l'attaquant, le jeu est dégénéré."""
+    i = core_actions.index(("reimage", node))
+    return lambda obs, mask: i if mask[i] else 0
 
 
 def make_block_all_policy(core_actions: List[Tuple]):

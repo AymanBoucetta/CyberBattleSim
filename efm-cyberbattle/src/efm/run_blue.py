@@ -8,6 +8,7 @@ Pour chaque graine s :
 
     uv run python -m efm.run_blue --seeds 5 --timesteps 500000 --workers 4      # reprenable
     uv run python -m efm.run_blue --report                                       # -> results/blue.md
+    uv run python -m efm.run_blue --cooldown 16 ...      # règle d'attente entre réimages (audit, section 9) ; fichiers « blue_k16 »
 """
 from __future__ import annotations
 
@@ -20,7 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
-OUT = "results/blue_{machine}.jsonl"
+OUT = "results/blue{tag}_{machine}.jsonl"
 MODELS = Path("results/models")
 EVAL_EPISODES = 20
 
@@ -33,6 +34,11 @@ def _init() -> None:
 
     torch.set_num_threads(1)
     logging.disable(logging.WARNING)
+
+
+def tag(cooldown: int) -> str:
+    """Suffixe des fichiers : les résultats et modèles des règles d'origine (attente 0) ne se mélangent jamais aux autres."""
+    return f"_k{cooldown}" if cooldown else ""
 
 
 def attacker_path(seed: int) -> Path:
@@ -78,11 +84,13 @@ def _job(cfg: dict) -> dict:
     seed = cfg["seed"]
     extra = _ensure_attacker(seed, cfg["attacker_timesteps"])
     seed_everything(seed)
-    train_env = DefenderEnv(load_attacker(str(attacker_path(seed)), seed=seed), "chain-4", max_steps=1000)
-    eval_env = DefenderEnv(load_attacker(str(attacker_path(seed)), seed=10_000 + seed), "chain-4", max_steps=1000)
+    k = cfg["cooldown"]
+    train_env = DefenderEnv(load_attacker(str(attacker_path(seed)), seed=seed), "chain-4", max_steps=1000, reimage_cooldown=k)
+    eval_env = DefenderEnv(load_attacker(str(attacker_path(seed)), seed=10_000 + seed), "chain-4", max_steps=1000,
+                           reimage_cooldown=k)
     acts = eval_env.core.actions
     baselines = {name: evaluate(eval_env, pol, seed) for name, pol in
-                 [("rien", noop_policy), ("aleatoire", make_random_policy(seed)), ("scripte", make_scan_reimage_policy(acts, seed))]}
+                 [("rien", noop_policy), ("aleatoire", make_random_policy(seed)), ("scripte", make_scan_reimage_policy(acts, seed, eval_env.core.per_node))]}
     model = MaskablePPO("MlpPolicy", train_env, seed=seed, verbose=0, n_steps=2048, batch_size=256, ent_coef=0.01)
     curve, done, chunk = [], 0, cfg["timesteps"] // cfg["checkpoints"]
     while done < cfg["timesteps"]:
@@ -91,15 +99,16 @@ def _job(cfg: dict) -> dict:
         pol = lambda o, m: int(model.predict(o, action_masks=m, deterministic=False)[0])  # noqa: E731
         curve.append({"timesteps": done, **evaluate(eval_env, pol, seed)})
     MODELS.mkdir(parents=True, exist_ok=True)
-    model.save(str(MODELS / f"blue_vs_hpM1_s{seed}.zip"))
+    model.save(str(MODELS / f"blue{tag(k)}_vs_hpM1_s{seed}.zip"))
     return {**cfg, **extra, "baselines": baselines, "curve": curve, "seconds": round(time.perf_counter() - t0, 1)}
 
 
 def run(a) -> None:
-    out = Path(OUT.format(machine=a.machine))
+    out = Path(OUT.format(tag=tag(a.cooldown), machine=a.machine))
     out.parent.mkdir(parents=True, exist_ok=True)
     done = {r["seed"] for r in map(json.loads, out.read_text().splitlines())} if out.exists() else set()
-    jobs = [dict(seed=s, timesteps=a.timesteps, checkpoints=a.checkpoints, attacker_timesteps=a.attacker_timesteps)
+    jobs = [dict(seed=s, timesteps=a.timesteps, checkpoints=a.checkpoints, attacker_timesteps=a.attacker_timesteps,
+                 cooldown=a.cooldown)
             for s in range(a.seeds) if s not in done]
     print(f"{a.seeds} graines, {len(done)} déjà faites, {len(jobs)} à lancer ({a.workers} processus) -> {out}", flush=True)
     t0 = time.perf_counter()
@@ -120,7 +129,11 @@ def report(a) -> None:
 
     from efm.evaluate import ci95
 
-    rows = [json.loads(l) for p in sorted(Path("results").glob("blue_*.jsonl")) for l in p.read_text().splitlines() if l]
+    import re
+
+    pattern = re.compile(rf"blue{tag(a.cooldown)}_(?!k\d+_).+\.jsonl")  # attente 0 : exclut les fichiers blue_k16_...
+    files = [p for p in sorted(Path("results").glob("blue*.jsonl")) if pattern.fullmatch(p.name)]
+    rows = [json.loads(l) for p in files for l in p.read_text().splitlines() if l]
     if not rows:
         raise SystemExit("aucun résultat dans results/blue_*.jsonl")
     keys = ["attacker_win", "return", "availability", "reimages", "false_positives"]
@@ -134,7 +147,7 @@ def report(a) -> None:
             cells.append(fmt(np.mean(vals), k) + (f" ± {fmt(h, k)}" if h is not None else ""))
         return f"| {name} | " + " | ".join(cells) + " |"
 
-    lines = [f"Défenseur appris contre attaquant figé (réglé contre M1), chain-4, {len(rows)} graines, "
+    lines = [f"Défenseur appris contre attaquant figé (réglé contre M1), chain-4, attente entre réimages {a.cooldown}, {len(rows)} graines, "
              f"{EVAL_EPISODES} épisodes d'évaluation par graine. Moyenne ± IC95 entre graines.", "",
              "| Défenseur | Victoires attaquant | Retour défenseur | Disponibilité | Réimages | Faux positifs |",
              "|---|---|---|---|---|---|"]
@@ -148,7 +161,7 @@ def report(a) -> None:
         t = stats.ttest_rel(learned, scripted)
         lines += ["", f"Appris (fin) contre scripté, même graine et même attaquant : écart de retour moyen "
                       f"{np.mean(np.array(learned) - np.array(scripted)):.0f}, test t apparié p = {t.pvalue:.3g}."]
-    Path("results/blue.md").write_text("\n".join(lines) + "\n")
+    Path(f"results/blue{tag(a.cooldown)}.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 
 
@@ -160,6 +173,7 @@ def main() -> None:
     p.add_argument("--attacker-timesteps", dest="attacker_timesteps", type=int, default=100_000)
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--machine", default="ayman")
+    p.add_argument("--cooldown", type=int, default=0, help="attente imposée entre deux réimages d'un même nœud (0 = règles d'origine)")
     p.add_argument("--report", action="store_true")
     a = p.parse_args()
     report(a) if a.report else run(a)

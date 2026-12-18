@@ -113,3 +113,29 @@ def test_adaptive_difficulty_controller_keeps_the_game_balanced():
     for _ in range(3):
         env.step(int(np.flatnonzero(env.action_masks())[0]))
     assert pool.members[0].detect_prob == 0.2 and len(env.ctrl.history) == 1
+
+
+def test_reimage_cooldown_forbids_holding_a_node_down():
+    from efm.blue import REIMAGE_STEPS, make_hold_entry_policy
+
+    k = 16
+    env = _env(max_steps=200, firewall=False)
+    env = DefenderEnv(env.attacker, "chain-4", max_steps=200, reimage_cooldown=k)
+    obs, _ = env.reset(seed=0)
+    assert obs.shape == (5 * 6 + 2,) and env.core.per_node == 6
+    i = env.core.actions.index(("reimage", "1_LinuxNode"))
+    hold = make_hold_entry_policy(env.core.actions)
+    allowed_at = []
+    for t in range(1, 120):
+        if env.action_masks()[i]:
+            allowed_at.append(t)
+        env.step(hold(obs, env.action_masks()))
+    gaps = np.diff(allowed_at[::1])
+    # après chaque réimage : REIMAGE_STEPS pas d'indisponibilité puis k pas d'attente avant de pouvoir recommencer
+    assert len(allowed_at) >= 2 and min(g for g in gaps if g > 1) >= REIMAGE_STEPS + k
+
+
+def test_original_rules_are_unchanged_by_default():
+    env = _env(firewall=False)
+    o, _ = env.reset(seed=0)
+    assert env.core.reimage_cooldown == 0 and o.shape == (27,)  # les modèles des phases 6a à 6c restent lisibles

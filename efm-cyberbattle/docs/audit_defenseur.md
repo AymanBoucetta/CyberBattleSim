@@ -85,4 +85,5 @@ en retour. Pas de co-évolution possible sur ces réseaux.
 Sans limite de réimages, réimager `1_LinuxNode` dès qu'il revient (tous les 16 pas) le garde hors service et bloque
 l'attaquant pour toujours, pour 1/6 de disponibilité (vérifié : 0 % de victoires, disponibilité 0,843, aucun scan).
 Le défenseur appris de la phase 6a l'a découvert sur 2 graines sur 5. Comme le pare-feu, c'est une coupure du seul
-passage de la chaîne. Correction : budget de réimages par épisode.
+passage de la chaîne. Correction retenue après mesure : attente de 16 pas entre deux réimages d'un même nœud
+(`reimage_cooldown`), contrôlée par le garde-fou `src/efm/check_game.py`.
