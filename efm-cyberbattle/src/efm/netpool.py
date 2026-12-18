@@ -87,9 +87,10 @@ def evaluate_on_env(policy: Callable, env: gym.Env, episodes: int, seed: int) ->
     return out
 
 
-def evaluate_spec(policy: Callable, spec: NetSpec, episodes: int, seed: int, max_steps: int = 1000) -> List[EpisodeResult]:
+def evaluate_spec(policy: Callable, spec: NetSpec, episodes: int, seed: int, max_steps: int = 1000,
+                  defender: str = "none") -> List[EpisodeResult]:
     """Évalue sur un réseau décrit (généré ou dessiné à la main). L'objectif est de contrôler TOUTES les machines atteignables."""
-    env = make_spec_env(spec, defender="none", max_steps=max_steps, own_atleast=len(reachable_from_start(spec)))
+    env = make_spec_env(spec, defender=defender, max_steps=max_steps, own_atleast=len(reachable_from_start(spec)))
     try:
         return evaluate_on_env(policy, env, episodes, seed)
     finally:

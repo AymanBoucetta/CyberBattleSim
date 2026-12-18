@@ -42,12 +42,12 @@ def _rate(episodes: List[EpisodeResult]) -> float:
     return float(np.mean([e.success for e in episodes])) if episodes else 0.0
 
 
-def _eval_group(policy, specs, episodes: int, seed: int, max_steps: int) -> float:
+def _eval_group(policy, specs, episodes: int, seed: int, max_steps: int, defender: str = "none") -> float:
     """Taux de succès moyen sur un groupe de réseaux (moyenne des taux par réseau)."""
-    return float(np.mean([_rate(evaluate_spec(policy, s, episodes, seed, max_steps)) for s in specs]))
+    return float(np.mean([_rate(evaluate_spec(policy, s, episodes, seed, max_steps, defender)) for s in specs]))
 
 
-def run_seed(attacker_seed: int, timesteps: int, eval_episodes: int, max_steps: int) -> Dict:
+def run_seed(attacker_seed: int, timesteps: int, eval_episodes: int, max_steps: int, defender: str = "none") -> Dict:
     from sb3_contrib import MaskablePPO
 
     seed_everything(attacker_seed)
@@ -56,7 +56,7 @@ def run_seed(attacker_seed: int, timesteps: int, eval_episodes: int, max_steps: 
     from efm.netspec import NetSpec
     hand_specs = [NetSpec.from_yaml(p) for p in HAND_NETS]
 
-    env = MultiNetEnv(TRAIN_SEEDS, max_steps=max_steps, pick_seed=attacker_seed)
+    env = MultiNetEnv(TRAIN_SEEDS, max_steps=max_steps, defender=defender, pick_seed=attacker_seed)
     model = MaskablePPO("MlpPolicy", env, seed=attacker_seed, verbose=0, n_steps=1024, batch_size=256, ent_coef=0.01)
     t0 = time.perf_counter()
     model.learn(total_timesteps=timesteps)
@@ -70,18 +70,19 @@ def run_seed(attacker_seed: int, timesteps: int, eval_episodes: int, max_steps: 
     train_sample = train_specs[::4]
     return {
         "attacker_seed": attacker_seed,
+        "defender": defender,
         "timesteps": timesteps,
         "eval_episodes": eval_episodes,
         "train_seeds": len(TRAIN_SEEDS),
         "heldout_seeds": HELDOUT_SEEDS,
         "appris": {
-            "entrainement": _eval_group(policy, train_sample, eval_episodes, eval_seed, max_steps),
-            "generes_jamais_vus": _eval_group(policy, heldout_specs, eval_episodes, eval_seed, max_steps),
-            "dessines_main": _eval_group(policy, hand_specs, eval_episodes, eval_seed, max_steps),
+            "entrainement": _eval_group(policy, train_sample, eval_episodes, eval_seed, max_steps, defender),
+            "generes_jamais_vus": _eval_group(policy, heldout_specs, eval_episodes, eval_seed, max_steps, defender),
+            "dessines_main": _eval_group(policy, hand_specs, eval_episodes, eval_seed, max_steps, defender),
         },
         "scripte": {
-            "generes_jamais_vus": _eval_group(greedy_connect_policy, heldout_specs, eval_episodes, eval_seed, max_steps),
-            "dessines_main": _eval_group(greedy_connect_policy, hand_specs, eval_episodes, eval_seed, max_steps),
+            "generes_jamais_vus": _eval_group(greedy_connect_policy, heldout_specs, eval_episodes, eval_seed, max_steps, defender),
+            "dessines_main": _eval_group(greedy_connect_policy, hand_specs, eval_episodes, eval_seed, max_steps, defender),
         },
         "train_seconds": round(train_s, 1),
     }
@@ -93,7 +94,8 @@ def main():
     ap.add_argument("--timesteps", type=int, default=300_000)
     ap.add_argument("--eval-episodes", type=int, default=20)
     ap.add_argument("--max-steps", type=int, default=1000)
-    ap.add_argument("--out", default="results/phase7a_ayman.jsonl")
+    ap.add_argument("--defender", default="none", help="none (7a) | M1 | M2 | M3 (7b)")
+    ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
     # garde-fou : tous les réseaux de test sont entièrement solubles, et disjoints de l'entraînement
@@ -101,11 +103,11 @@ def main():
     for s in HELDOUT_SEEDS:
         assert coverage(generate(s)) == 1.0, f"réseau de test gen{s} non entièrement soluble"
 
-    out = Path(args.out)
+    out = Path(args.out or f"results/phase7_{args.defender}_ayman.jsonl")
     out.parent.mkdir(parents=True, exist_ok=True)
     rows = []
     for s in args.seeds:
-        row = run_seed(s, args.timesteps, args.eval_episodes, args.max_steps)
+        row = run_seed(s, args.timesteps, args.eval_episodes, args.max_steps, args.defender)
         rows.append(row)
         with out.open("a") as f:
             f.write(json.dumps(row) + "\n")

@@ -35,3 +35,14 @@ réseaux d'entraînement (il a appris à attaquer, pas un réseau par cœur).
 ## Choix non mesurés (à décider avant de lancer)
 Bornes communes (12 machines, 12 identifiants ; le simulateur reçoit une borne un cran au-dessus) ; sémantique d'une machine (un service SSH, deux vulnérabilités
 locales) ; tailles générées (4 à 10 machines) ; probabilité de liens supplémentaires (0,3).
+
+## 7a / 7b : un attaquant, beaucoup de réseaux (lancement : `scripts/phase7.sh`)
+
+**Hypothèse H7 (écrite avant les résultats)** : un attaquant MaskablePPO entraîné sur 24 réseaux générés (un différent par épisode)
+réussit sur des réseaux jamais vus (12 graines générées 100-111 + 3 réseaux dessinés à la main) à un taux proche de celui
+de l'entraînement, et au-dessus de l'attaquant scripté.
+
+- 7a sans défenseur ; 7b contre M1 (mesuré avant lancement : le scripté tombe de 94 % à 0 % face à M1 sur ces réseaux).
+- Premier essai (1 graine, 100 000 pas, 7a) : entraînement 80 %, jamais vus 97 %, dessinés à la main 100 %, scripté 94 % / 93 %.
+- Code : `src/efm/netpool.py` (MultiNetEnv, évaluation sur réseau décrit), `src/efm/phase7a.py` (option `--defender`).
+- Sorties : `results/phase7_none_ayman.jsonl`, `results/phase7_M1_ayman.jsonl`.
