@@ -85,15 +85,30 @@ Détection 0,5 ; coûts de récompense (2 par nœud compromis, 10 x perte de dis
 pour l'apprentissage ; hyperparamètres par défaut de MaskablePPO pour le défenseur (n_steps 2048) ; 500 000 pas (6a) ;
 80 % / 20 % pour le tirage des adversaires ; défenseurs de test ; 3 cycles de 100 000 pas (6b).
 
-## Phase 6c (à lancer) : co-entraînement équilibré
-`bash scripts/phase6c.sh` (environ 2 h 30, reprenable). Corrige la cause de l'échec de 6b : la probabilité de
-détection du défenseur appris s'ajuste pour que l'attaquant gagne entre 30 % et 70 % de ses épisodes d'entraînement
-(pas de 0,05 sur les 20 derniers épisodes, entre 0,05 et 0,5, départ 0,25). Deux bras au même budget
-(3 x 100 000 pas), partant du meilleur attaquant de 6b (`fixe_s*_a3`) :
-- **long** : l'attaquant continue contre M1 ;
-- **adapt** : co-entraînement attaquant / défenseur appris à difficulté adaptative.
+## Phase 6c : co-entraînement à difficulté adaptative (10 entraînements, 5 graines)
+`scripts/phase6c.sh`. Départ : le meilleur attaquant de 6b (`fixe_s*_a3`). La probabilité de détection du défenseur
+appris s'ajuste pour viser 30 à 70 % de victoires de l'attaquant. Deux bras au même budget (3 x 100 000 pas) :
+**long** (encore contre M1) et **adapt** (co-entraînement adaptatif). Résultats : `docs/resultats/coevo_adapt.md`.
 
-Évaluation sur les défenseurs scriptés de test et, nouveau, sur des **défenseurs appris jamais vus** (ceux de la phase 6a
-des deux graines suivantes, à pleine force). Hypothèses écrites d'avance : **H3** adapt > long contre les défenseurs
-appris jamais vus ; **H4** adapt n'est pas pire que long sur les scriptés de test (écart supérieur à -10 points).
-Choix non mesurés : bande 30–70 %, fenêtre de 20 épisodes, pas de 0,05, bornes 0,05–0,5.
+| Attaquant | M1 | Scriptés de test | Défenseurs appris jamais vus |
+|---|---|---|---|
+| Départ (400 000 pas contre M1) | 100 % | 55 % | 6 % |
+| long (700 000 pas contre M1) | 100 % | **62 %** | **14 %** |
+| adapt (co-entraînement adaptatif) | 75 % | 29 % | 9 % |
+
+- **H3 non vérifiée** : adapt 9 % contre long 14 % sur les défenseurs appris jamais vus (p = 0,46).
+- **H4 non vérifiée** : adapt perd 34 points sur les scriptés de test (seuil -10 ; p = 0,065). Une graine (4)
+  s'effondre complètement (0 % partout), une autre (2) s'effondre au cycle 2 puis remonte.
+- **Le contrôleur n'a pas pu équilibrer le jeu** : sur 4 graines sur 5, il a poussé la détection au minimum (0,05)
+  et y est resté 74 à 87 % du temps, sans que l'attaquant gagne assez. Baisser la détection n'affaiblit donc pas
+  le défenseur appris.
+- **Hypothèse** (cohérente avec les 26 à 33 réimages de nœuds sains de la phase 6a) : le défenseur appris réimage par
+  anticipation, sans attendre ses scans. La force qu'on réglait n'était pas celle qui compte. Testée en phase 6d.
+- **Le bras long continue de progresser** : 55 % → 62 % sur les scriptés de test (p = 0,085) et 6 % → 14 % sur les
+  défenseurs appris jamais vus (p = 0,14), 100 % contre M1 sur les 5 graines. C'est le meilleur attaquant à ce jour,
+  mais il reste faible contre les défenseurs appris.
+
+## Phase 6d (à lancer, environ 15 min) : le défenseur appris a-t-il besoin de ses scans ?
+`uv run python -m efm.diag_blind --seeds 5 --workers 5`. Défenseur appris (6a) et défenseur scripté, détection de 0 à
+0,5, contre l'attaquant `fixe_s*_a3`. Si le défenseur appris reste aussi fort à détection 0, il est « aveugle » et le
+réglage d'équilibre devra porter sur un autre levier (par exemple un budget de réimages).
