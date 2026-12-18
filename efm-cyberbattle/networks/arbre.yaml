@@ -1,0 +1,10 @@
+name: arbre
+start: m0
+machines:
+  m0: {links: [m1, m2]}
+  m1: {links: [m3, m4]}
+  m2: {links: [m5, m6]}
+  m3: {}
+  m4: {}
+  m5: {}
+  m6: {value: 500}

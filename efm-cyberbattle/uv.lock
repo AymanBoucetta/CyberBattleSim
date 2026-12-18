@@ -205,6 +205,7 @@ source = { editable = "." }
 dependencies = [
     { name = "cyberbattlesim" },
     { name = "optuna" },
+    { name = "pyyaml" },
     { name = "sb3-contrib" },
     { name = "scipy" },
     { name = "stable-baselines3" },
@@ -219,6 +220,7 @@ dev = [
 requires-dist = [
     { name = "cyberbattlesim", git = "https://github.com/microsoft/CyberBattleSim?rev=aebf185ab0a7515f983ee696cb7b71d3fdcd107f" },
     { name = "optuna", specifier = ">=4,<5" },
+    { name = "pyyaml", specifier = ">=6,<7" },
     { name = "sb3-contrib" },
     { name = "scipy", specifier = ">=1.11,<2" },
     { name = "stable-baselines3" },

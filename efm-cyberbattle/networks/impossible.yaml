@@ -1,0 +1,7 @@
+name: impossible
+start: m0
+machines:
+  m0: {links: [m1]}
+  m1: {}
+  m2: {links: [m3]}
+  m3: {}

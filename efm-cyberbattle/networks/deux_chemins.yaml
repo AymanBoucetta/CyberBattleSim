@@ -1,0 +1,11 @@
+name: deux_chemins
+start: m0
+machines:
+  m0: {links: [m1, m2]}
+  m1: {links: [m3]}
+  m2: {links: [m3]}
+  m3: {links: [m4]}
+  m4: {links: [m5, m6]}
+  m5: {}
+  m6: {links: [m7]}
+  m7: {value: 1000}
