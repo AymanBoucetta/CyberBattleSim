@@ -1,0 +1,8 @@
+name: cycle_bidirectionnel
+start: m0
+machines:            # chaîne où chaque machine révèle aussi la précédente (liens dans les deux sens)
+  m0: {links: [m1]}
+  m1: {links: [m0, m2]}
+  m2: {links: [m1, m3]}
+  m3: {links: [m2, m4]}
+  m4: {links: [m3], value: 1000}

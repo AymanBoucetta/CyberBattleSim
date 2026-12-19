@@ -1,0 +1,9 @@
+name: cycle_anneau
+start: m0
+machines:            # anneau orienté : m5 renvoie vers m0 (cycle)
+  m0: {links: [m1]}
+  m1: {links: [m2]}
+  m2: {links: [m3]}
+  m3: {links: [m4]}
+  m4: {links: [m5]}
+  m5: {links: [m0], value: 1000}

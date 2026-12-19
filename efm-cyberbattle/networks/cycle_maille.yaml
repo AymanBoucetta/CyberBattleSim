@@ -1,0 +1,10 @@
+name: cycle_maille
+start: m0
+machines:            # petite maille : plusieurs chemins et plusieurs retours en arrière
+  m0: {links: [m1, m2]}
+  m1: {links: [m0, m3]}
+  m2: {links: [m1, m3, m4]}
+  m3: {links: [m2, m5]}
+  m4: {links: [m5]}
+  m5: {links: [m3, m6]}
+  m6: {value: 1000}
