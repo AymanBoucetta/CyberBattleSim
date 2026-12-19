@@ -121,3 +121,17 @@ Par taille (cycliques jamais vus, mixte | témoin) : 5 machines 100 | 84 ; 6 mac
 **H10 : partiellement confirmée.** Le sens est bon et net (les 3 graines du mixte battent les 3 du témoin, p = 0,002, pas de perte sur les
 acycliques), mais l'ampleur (+20 pts) est inférieure au seuil fixé (+30 pts). La chaîne bidirectionnelle passe de 0 % à 18 % en moyenne, elle reste le point faible.
 Limite connue : le mixte contient davantage de petits réseaux ; le bras `controle` (`scripts/phase7f_controle.sh`, 24 acycliques de tailles 4-8) sépare « cycles » et « plus de petits réseaux ».
+
+## Résultat du bras contrôle (3 graines, mêmes réseaux de test, tests t appariés)
+| Jamais vus | Mixte (+cycliques) | Contrôle (+acycliques 4-8) | Témoin | mixte-contrôle | contrôle-témoin |
+|---|---|---|---|---|---|
+| Cycliques générés (12) | 75,6 % | 66,5 % ±25,9 | 55,1 % | +9,0 pts (p = 0,44) | +11,4 pts (p = 0,32) |
+| Cycliques dessinés à la main (3) | 53,3 % | 37,2 % | 37,8 % | +16,1 pts (p = 0,077) | -0,6 pts (p = 0,84) |
+| Acycliques générés, tailles <= 8 | 85,6 % | 79,7 % | 81,5 % | +5,9 pts (n.s.) | -1,8 pts (n.s.) |
+Chaîne bidirectionnelle : mixte 20/35/0 %, contrôle 0/0/0 %, témoin 0/0/0 %. Maille : mixte 65/35/30 %, contrôle 20/5/10 %, témoin 10/25/10 %.
+
+**Lecture honnête** : sur les cycliques générés, le gain de +20 pts du mixte se répartit en environ +11 pts attribuables à « plus de petits réseaux »
+et +9 pts aux cycles, aucune des deux parts n'étant significative avec 3 graines. Sur les deux réseaux cycliques difficiles dessinés à la main,
+seuls les cycles à l'entraînement aident (+16 pts, p = 0,077 ; le contrôle égale le témoin), et seul le mixte sort de 0 % sur la chaîne bidirectionnelle.
+Conclusion prudente : indice cohérent que les cycles aident sur les structures difficiles, non démontré (3 graines, 3 réseaux à la main). Les tailles
+du contrôle et des cycliques sont proches mais pas identiques (limite). Le mur de taille persiste dans les trois bras (8 machines : 38 %, 28 %, 16 %).
