@@ -135,3 +135,45 @@ et +9 pts aux cycles, aucune des deux parts n'étant significative avec 3 graine
 seuls les cycles à l'entraînement aident (+16 pts, p = 0,077 ; le contrôle égale le témoin), et seul le mixte sort de 0 % sur la chaîne bidirectionnelle.
 Conclusion prudente : indice cohérent que les cycles aident sur les structures difficiles, non démontré (3 graines, 3 réseaux à la main). Les tailles
 du contrôle et des cycliques sont proches mais pas identiques (limite). Le mur de taille persiste dans les trois bras (8 machines : 38 %, 28 %, 16 %).
+
+---
+
+# Phase 8 : architecture graphe (hypothèse écrite AVANT les résultats)
+
+## Pourquoi
+Trois limites mesurées en 7c-7f ont la même cause probable : le perceptron voit un vecteur dont chaque case n'a de sens que pour UN indice de machine.
+(1) Le simulateur autorise n'importe quel identifiant sur n'importe quelle cible (`__update_action_mask` : tout identifiant du cache pour toute
+cible découverte), donc la quasi-totalité des actions « valides » sont inutiles et le perceptron doit apprendre par cœur quel identifiant ouvre quelle
+machine, pour chaque indice. (2) L'attaquant n'a aucune mémoire de ce qu'il a déjà lancé (le simulateur ne le dit pas). (3) Le nombre d'actions croît
+avec n² : c'est le mur de taille (38 % à 8 machines, ~0-3 % à 9-10).
+
+## Ce qui est construit (`src/efm/envs/graphobs.py`, `src/efm/graphpolicy.py`)
+- **Observation graphe** : par machine (découverte, possédée, perdue, vulnérabilités déjà lancées, tentatives), par identifiant (machine visée, port, essais),
+  graphe de ce qui a été RÉVÉLÉ par quelle machine, et variables globales. Même information de jeu que l'observation aplatie + la MÉMOIRE des propres actions de
+  l'attaquant. Aucune information cachée (topologie réelle, machines non découvertes) n'est ajoutée.
+- **Politique graphe** : encodeurs partagés entre toutes les machines/identifiants, 3 tours de passage de messages, score d'une action calculé à partir des
+  vecteurs des éléments qu'elle met en jeu ; `connect(s,t,p,c)` reçoit un terme appris `(delta + f(t,c)) * [c ouvre t sur p]` où l'indicateur est lu dans le cache
+  d'identifiants de l'observation. **Le masque d'actions reste celui du simulateur** (rien n'est interdit à la main). Sortie = le même espace de 4589 actions.
+- **Vérifications** : `tests/test_graph_policy.py` (6 tests) : dimensions/bornes, état initial, mémoire et arêtes, perte de machine sous M1, **équivariance**
+  (renommer machines et identifiants renomme les scores à l'identique, valeur invariante), apprentissage de bout en bout.
+- **Coût** : 155 k paramètres (perceptron : 400 k), ~79 pas/s contre 175 (mesuré, 1 cœur) ; évaluation plus lente aussi.
+
+## Hypothèse H11 (même protocole que le bras `mixte` de 7f : mêmes réseaux d'entraînement, graines 0-2, 600 000 pas contre M1, mêmes hyperparamètres PPO)
+Le modèle graphe lève le mur de taille, sans perdre ailleurs. Critères (tous écrits avant résultats) :
+ (a) **réseaux de 9 à 12 machines jamais vus** (`test_big`, dont 11-12 machines : plus grands que tout l'entraînement) : au moins **+20 points** sur le perceptron `mixte` évalué sur les mêmes réseaux (même graine d'évaluation) ;
+ (b) **cycliques jamais vus** : au moins +10 points sur les 75,6 % du perceptron `mixte` ;
+ (c) **chaîne bidirectionnelle** dessinée à la main : moyenne au-dessus de 40 % (perceptron `mixte` : 18 %) ;
+ (d) **aucune perte de plus de 5 points** sur les acycliques jamais vus (perceptron `mixte` : 79,7 %).
+Si (a) échoue, le mur de taille n'est pas un problème de représentation (il faudra alors regarder le budget d'entraînement / un curriculum de tailles).
+Comparaisons appariées par graine, tests t (3 graines, donc faible puissance : on rapportera les écarts et p, sans sur-interpréter).
+Limite connue d'avance : le jeu d'entraînement contient peu de réseaux de 9-10 machines (13 sur 48) et aucun de 11-12.
+
+## Contrôles de bon sens faits avant le grand run (1 graine, mal armés statistiquement : ils servent à détecter un bug, pas à conclure)
+Même graine 0, bras `mixte`, contre M1, 120 000 pas (1/5 du budget), 10 épisodes par réseau :
+| | acycliques jamais vus | cycliques jamais vus | cycliques dessinés à la main |
+|---|---|---|---|
+| perceptron | 40 % | 48 % | 23 % |
+| graphe | 54 % | 61 % | 47 % |
+Question : le graphe apprend-il, ou n'est-ce que l'a priori de départ ? Même modèle graphe, 20 épisodes par réseau : **2 048 pas : 44 % / 52 %** ; **120 000 pas : 51 % / 59 %** (acycliques / cycliques).
+Lecture : l'a priori à lui seul donne déjà ~44-52 % (le scripté fait ~15 %), l'apprentissage ajoute ~+7 points sur les 118 000 premiers pas. Rien ne casse (pas de bug visible), mais
+ce n'est PAS une preuve que le graphe fait mieux que le perceptron : c'est le run complet (3 graines, 600 000 pas) qui répond à H11. À rapporter tel quel, y compris le constat que l'a priori pèse beaucoup.

@@ -104,12 +104,15 @@ class NetSpec:
 
 
 def make_spec_env(spec: "NetSpec", defender="none", max_steps: int = 2000, own_atleast: int | None = None,
-                  flat: bool = True):
+                  flat: bool = True, obs: str = "flat"):
     """Environnement attaquant pour un réseau décrit (même interface que efm.envs.make_env).
 
     own_atleast : nombre de machines à contrôler pour gagner ; par défaut, TOUTES les machines atteignables
     (le vérificateur donne ce nombre), ce qui garantit un objectif réalisable.
+    obs         : "flat" (vecteur one-hot des phases 1-7) ou "graph" (observation par machine + mémoire, phase 8).
     """
+    if obs not in ("flat", "graph"):
+        raise ValueError(f"obs doit valoir 'flat' ou 'graph', pas {obs!r}")
     import gymnasium as gym
     from gymnasium.wrappers import TimeLimit
 
@@ -128,4 +131,9 @@ def make_spec_env(spec: "NetSpec", defender="none", max_steps: int = 2000, own_a
         defender_agent=agent, attacker_goal=AttackerGoal(own_atleast=goal_n, own_atleast_percent=0.0, low_availability=2.0),
         throws_on_invalid_actions=False, observation_padding=True)
     env: gym.Env = TimeLimit(core, max_episode_steps=max_steps)
-    return FlatMaskedActionWrapper(FlatObservationWrapper(env)) if flat else env
+    if not flat:
+        return env
+    if obs == "graph":
+        from efm.envs.graphobs import GraphObservationWrapper
+        return FlatMaskedActionWrapper(GraphObservationWrapper(env))
+    return FlatMaskedActionWrapper(FlatObservationWrapper(env))
