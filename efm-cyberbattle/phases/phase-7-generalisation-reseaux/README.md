@@ -94,3 +94,17 @@ H9 **rejetée** pour la chaîne bidirectionnelle. Diagnostic : SANS défenseur, 
 ## 7e : trace de l'échec sous défense, `scripts/phase7_trace.sh` (à lancer)
 Question : l'attaquant prend-il presque tout puis ne tient pas (le défenseur défait plus vite qu'il ne reprend), ou n'avance-t-il pas ?
 Le script enregistre le nombre de machines contrôlées pas à pas (maximum, valeur finale, réimages).
+
+## 7e : trace de l'échec sous défense (résultat, 3 modèles, contre M1)
+| Réseau | Victoires | Machines contrôlées au maximum | Lecture |
+|---|---|---|---|
+| Anneau (6) | 97 % | 6/6 | gagne vite |
+| Maille (7) | 33 % | 5,5/7 (6/7 dans plus de la moitié des cas), final 2,9 | approche mais ne tient pas |
+| Chaîne bidirectionnelle (5) | 0 % | 3,0/5, n'atteint 4 que dans 17 % des cas, jamais 5 | n'avance pas |
+Réfute l'hypothèse « il prend presque tout puis perd » pour la chaîne bidirectionnelle (vraie pour la maille).
+
+## 7f : des cycles à l'entraînement, `scripts/phase7f.sh`
+H10 (avant résultats) : un attaquant entraîné sur acycliques + cycliques gagne au moins 30 points sur des cycliques jamais vus par rapport
+au témoin (acycliques seulement), sans perdre plus de 10 points sur les acycliques jamais vus ; si la chaîne bidirectionnelle reste à ~0 %,
+c'est une limite de représentation (justifie l'architecture graphe). Générateur : `efm.netgen.generate_cyclic` (cycle garanti par un lien
+de retour vers un ancêtre de l'arbre, tailles 4-8). Garde-fous : doublons train/test retirés (0 trouvé), solubilité, cycles vérifiés, scripté en référence.

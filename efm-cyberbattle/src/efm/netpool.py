@@ -30,11 +30,14 @@ class MultiNetEnv(gym.Env):
 
     metadata: dict = {}
 
-    def __init__(self, seeds: List[int], max_steps: int = 1000, defender: str = "none", pick_seed: int = 0):
+    def __init__(self, seeds: Optional[List[int]] = None, max_steps: int = 1000, defender: str = "none", pick_seed: int = 0,
+                 specs: Optional[List[NetSpec]] = None):
         super().__init__()
-        if not seeds:
-            raise ValueError("MultiNetEnv a besoin d'au moins une graine de réseau")
-        self._seeds = list(seeds)
+        # soit des graines (générateur sans cycle, phase 7a), soit des réseaux déjà construits (phase 7f : avec cycles)
+        self._specs = list(specs) if specs is not None else [generate(s) for s in (seeds or [])]
+        if not self._specs:
+            raise ValueError("MultiNetEnv a besoin d'au moins un réseau (seeds ou specs)")
+        self._seeds = list(range(len(self._specs)))  # indices dans self._specs
         self._max_steps = max_steps
         self._defender = defender
         self._rng = np.random.default_rng(pick_seed)  # tirage reproductible du réseau à chaque épisode
@@ -45,7 +48,7 @@ class MultiNetEnv(gym.Env):
         self.current_seed = self._seeds[0]
 
     def _build(self, seed: int) -> gym.Env:
-        return make_spec_env(generate(seed), defender=self._defender, max_steps=self._max_steps)
+        return make_spec_env(self._specs[seed], defender=self._defender, max_steps=self._max_steps)
 
     def reset(self, *, seed: Optional[int] = None, options: Optional[dict] = None):
         self.current_seed = int(self._rng.choice(self._seeds))
