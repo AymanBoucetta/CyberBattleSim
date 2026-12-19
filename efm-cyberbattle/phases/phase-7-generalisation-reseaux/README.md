@@ -108,3 +108,16 @@ H10 (avant résultats) : un attaquant entraîné sur acycliques + cycliques gagn
 au témoin (acycliques seulement), sans perdre plus de 10 points sur les acycliques jamais vus ; si la chaîne bidirectionnelle reste à ~0 %,
 c'est une limite de représentation (justifie l'architecture graphe). Générateur : `efm.netgen.generate_cyclic` (cycle garanti par un lien
 de retour vers un ancêtre de l'arbre, tailles 4-8). Garde-fous : doublons train/test retirés (0 trouvé), solubilité, cycles vérifiés, scripté en référence.
+
+## Résultat 7f (3 graines par bras, 600 000 pas contre M1, mêmes réseaux de test, tests t appariés par graine)
+| Réseaux jamais vus | Mixte (acycliques + cycliques) | Témoin (acycliques) | Écart | p |
+|---|---|---|---|---|
+| Cycliques générés (12) | 75,6 % ±15,1 | 55,1 % ±11,9 | **+20,4 pts** | 0,002 |
+| Acycliques générés (12) | 79,7 % ±23,3 | 75,0 % ±11,2 | +4,7 pts | 0,245 |
+| Cycliques dessinés à la main (3) | 53,3 % ±23,1 | 37,8 % ±4,8 | +15,6 pts | 0,099 |
+Scripté sur les cycliques jamais vus : 15,8 %. Chaîne bidirectionnelle : mixte 20/35/0 %, témoin 0/0/0 %. Maille : mixte 65/35/30 %, témoin 10/25/10 %.
+Par taille (cycliques jamais vus, mixte | témoin) : 5 machines 100 | 84 ; 6 machines 96 | 62 ; 7 machines 50 | 28 ; 8 machines 38 | 16.
+
+**H10 : partiellement confirmée.** Le sens est bon et net (les 3 graines du mixte battent les 3 du témoin, p = 0,002, pas de perte sur les
+acycliques), mais l'ampleur (+20 pts) est inférieure au seuil fixé (+30 pts). La chaîne bidirectionnelle passe de 0 % à 18 % en moyenne, elle reste le point faible.
+Limite connue : le mixte contient davantage de petits réseaux ; le bras `controle` (`scripts/phase7f_controle.sh`, 24 acycliques de tailles 4-8) sépare « cycles » et « plus de petits réseaux ».

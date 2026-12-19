@@ -43,3 +43,9 @@ Règle : on note ici ce qui est fait, ce qui est décidé, et surtout **ce qui a
 - **7a / 7b** : un seul attaquant entraîné sur 24 réseaux générés réussit 98,8 % (sans défenseur) et 73,8 % (contre M1) sur des réseaux jamais vus, contre 94,3 % et 14,3 % pour le scripté (p = 0,16 puis 0,004).
 - **Piège évité** : l'entraînement (21 %) semblait plus bas que l'inconnu (74 %) ; c'était la taille des réseaux évalués. À taille égale l'écart est de -2,0 points (±7,5) : H7 confirmée.
 - **Mur identifié** : au-delà de 8 machines l'attaquant échoue (3 % à 9, 0 % à 10) : cible de l'étape 2.
+
+## 2026-12-19 (suite) : phases 7c à 7f
+- **7c** : le plafond de 1000 pas explique une partie du mur de taille à 8 machines (20 % -> 67 % avec 6000 pas) mais pas au-delà (9 machines 3 % -> 16 %, 10 machines 0 %). 0 % d'évictions : tous les échecs sont des timeouts.
+- **7d** : audit (aucune fuite train/test, machine de départ non réimageable = règle de Microsoft) ; limite trouvée : tous les réseaux étaient acycliques. Sur des réseaux cycliques : anneau 95-100 %, maille 10-50 %, chaîne bidirectionnelle 0 %.
+- **7e** : la trace montre deux échecs différents : sur la chaîne bidirectionnelle l'attaquant plafonne à 3 machines sur 5 (n'avance pas) ; sur la maille il approche (6 sur 7) mais ne tient pas.
+- **7f** : ajouter des cycles à l'entraînement gagne +20 pts sur des cycliques jamais vus (p = 0,002) sans perte sur les acycliques ; H10 partiellement confirmée (seuil +30 non atteint). À contrôler : plus de petits réseaux dans le mixte (bras `controle`).

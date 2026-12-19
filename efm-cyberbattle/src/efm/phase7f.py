@@ -11,7 +11,9 @@ HYPOTHÈSE H10 (écrite AVANT les résultats) :
   Si la chaîne bidirectionnelle reste à ~0 % malgré des cycles à l'entraînement, l'échec n'est pas un manque de diversité mais une
   limite de la représentation (perceptron sur observation aplatie) : cela justifierait l'architecture graphe.
 
-DEUX BRAS, mêmes graines, même budget, même évaluation : `mixte` (acycliques + cycliques) et `temoin` (acycliques seulement).
+TROIS BRAS, mêmes graines, même budget, même évaluation : `mixte` (24 acycliques + 24 cycliques), `temoin` (24 acycliques) et `controle`
+(24 acycliques + 24 AUTRES acycliques de tailles 4-8 : même nombre et même gabarit que les cycliques, sans cycle). Le contrôle sépare l'effet
+« cycles » de l'effet « davantage de petits réseaux » (le mixte contient beaucoup de réseaux de 4-5 machines).
 
 GARDE-FOUS : (1) aucun réseau d'entraînement n'est isomorphe (à renommage près) à un réseau de test : les doublons sont RETIRÉS de
 l'entraînement et comptés ; (2) tous les réseaux sont solubles (solveur) ; (3) cycles garantis et vérifiés pour les cycliques ;
@@ -38,6 +40,7 @@ from efm.solver import coverage
 
 TRAIN_ACYC = list(range(0, 24))
 TRAIN_CYC = list(range(200, 224))
+TRAIN_CTRL = list(range(400, 424))  # bras contrôle : 24 réseaux ACYCLIQUES de tailles 4-8 (même gabarit que les cycliques)
 TEST_ACYC = list(range(100, 112))
 TEST_CYC = list(range(300, 312))
 HAND_ACYC = ["networks/arbre.yaml", "networks/deux_chemins.yaml", "networks/exemple.yaml"]
@@ -65,6 +68,7 @@ def build_sets() -> Dict[str, List[NetSpec]]:
     sets = {
         "train_acyc": [generate(s) for s in TRAIN_ACYC],
         "train_cyc": [generate_cyclic(s) for s in TRAIN_CYC],
+        "train_ctrl": [generate(s, min_nodes=4, max_nodes=8) for s in TRAIN_CTRL],
         "test_acyc": [generate(s) for s in TEST_ACYC],
         "test_cyc": [generate_cyclic(s) for s in TEST_CYC],
         "hand_acyc": [NetSpec.from_yaml(p) for p in HAND_ACYC],
@@ -72,6 +76,7 @@ def build_sets() -> Dict[str, List[NetSpec]]:
     }
     for name in ("test_cyc", "hand_cyc"):
         assert all(has_cycle(s) for s in sets[name]), f"{name} : un réseau sans cycle"
+    assert not any(has_cycle(s) for s in sets["train_ctrl"]), "train_ctrl : un réseau avec cycle"
     for name in ("test_acyc", "hand_acyc"):
         assert not any(has_cycle(s) for s in sets[name]), f"{name} : un réseau avec cycle"
     for group in sets.values():
@@ -83,7 +88,7 @@ def drop_duplicates(sets: Dict[str, List[NetSpec]]) -> Tuple[Dict[str, List[NetS
     """Retire de l'entraînement tout réseau isomorphe à un réseau de test (aucune fuite possible)."""
     tests = [s for k in ("test_acyc", "test_cyc", "hand_acyc", "hand_cyc") for s in sets[k]]
     removed = 0
-    for key in ("train_acyc", "train_cyc"):
+    for key in ("train_acyc", "train_cyc", "train_ctrl"):
         kept = []
         for s in sets[key]:
             if any(same_network(s, t) for t in tests):
@@ -102,10 +107,11 @@ def run_seed(arm: str, seed: int, timesteps: int, episodes: int, scripted_episod
              save_dir: str | None) -> dict:
     from sb3_contrib import MaskablePPO
 
-    if arm not in ("mixte", "temoin"):
-        raise ValueError("arm doit valoir 'mixte' ou 'temoin'")
+    if arm not in ("mixte", "temoin", "controle"):
+        raise ValueError("arm doit valoir 'mixte', 'temoin' ou 'controle'")
     sets, removed = drop_duplicates(build_sets())
-    train = sets["train_acyc"] + (sets["train_cyc"] if arm == "mixte" else [])
+    extra = {"mixte": sets["train_cyc"], "controle": sets["train_ctrl"], "temoin": []}[arm]
+    train = sets["train_acyc"] + extra
     seed_everything(seed)
     env = MultiNetEnv(specs=train, max_steps=max_steps, defender=defender, pick_seed=seed)
     model = MaskablePPO("MlpPolicy", env, seed=seed, verbose=0, n_steps=1024, batch_size=256, ent_coef=0.01)
@@ -132,7 +138,7 @@ def run_seed(arm: str, seed: int, timesteps: int, episodes: int, scripted_episod
 
 def main():
     ap = argparse.ArgumentParser(description="Phase 7f : cycles à l'entraînement")
-    ap.add_argument("--arm", choices=["mixte", "temoin"], required=True)
+    ap.add_argument("--arm", choices=["mixte", "temoin", "controle"], required=True)
     ap.add_argument("--seed", type=int, required=True)
     ap.add_argument("--timesteps", type=int, default=600_000)
     ap.add_argument("--eval-episodes", type=int, default=20)
