@@ -76,3 +76,21 @@ connus ou non. C'est la limite de capacité de l'attaquant actuel (MLP sur obser
 Limites : 3 graines d'attaquant, 1 réseau jamais vu aux tailles 5 et 9 (détail par taille indicatif, comparaison globale solide) ;
 valable contre M1 et pour au plus 12 machines, pas encore contre le défenseur appris honnête.
 Données brutes : `docs/resultats/phase7_*.jsonl`.
+
+## 7c : le mur de taille (budget de pas contre capacité), `scripts/phase7_diag.sh`
+H8 (avant résultats) : avec 3000 puis 6000 pas, la réussite à 9-10 machines monte d'au moins 30 points. **À moitié confirmée** :
+8 machines 20 % → 50 % → 67 % (1000/3000/6000 pas), 9 machines 3 % → 8,5 % → 16 %, 10 machines 0,7 % → 1,3 % → 0,7 %.
+0 % d'évictions : tous les échecs sont des timeouts. Un budget de pas plus long ne suffit pas au-delà de 8 machines. IC95 très larges
+(graine 1 nettement plus faible : 28 % à 8 machines contre 86-88 %).
+
+## 7d : audit et réseaux cycliques, `scripts/phase7_ood.sh`
+Audit : aucun réseau de test n'est isomorphe à un réseau d'entraînement ; la machine de départ non réimageable est la règle des
+réseaux d'origine de Microsoft ; MAIS les 36 réseaux générés et les 3 dessinés à la main sont TOUS acycliques (limite de la généralisation mesurée).
+H9 (avant résultats) : sur des réseaux cycliques l'attaquant reste au-dessus du scripté. Résultat contre M1 (3 modèles) :
+anneau 6 machines 95-100 % (scripté 0-5 %) ; maille 7 machines 10-50 % (scripté 0 %) ; **chaîne bidirectionnelle 5 machines 0 % pour les 3 modèles (scripté 20-35 %)**.
+H9 **rejetée** pour la chaîne bidirectionnelle. Diagnostic : SANS défenseur, un attaquant de même type réussit 17/20 sur cette chaîne,
+20/20 sur l'anneau et la maille : les cycles ne sont pas en cause en eux-mêmes, l'échec apparaît sous défense.
+
+## 7e : trace de l'échec sous défense, `scripts/phase7_trace.sh` (à lancer)
+Question : l'attaquant prend-il presque tout puis ne tient pas (le défenseur défait plus vite qu'il ne reprend), ou n'avance-t-il pas ?
+Le script enregistre le nombre de machines contrôlées pas à pas (maximum, valeur finale, réimages).
