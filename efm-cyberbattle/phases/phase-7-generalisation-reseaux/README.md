@@ -56,6 +56,23 @@ de l'entraînement, et au-dessus de l'attaquant scripté.
 | Scripté, jamais vus | 94,3 % ±3,3 | 14,3 % ±3,3 |
 | Appris vs scripté (jamais vus, t apparié) | p = 0,16 | p = 0,0039 |
 
-H7 soutenue pour « l'appris réussit sur l'inconnu et bat le scripté face à M1 ». **Non conclue** pour l'écart entraînement/inconnu :
-l'échantillon d'entraînement évalué (6 réseaux, 8,7 machines en moyenne) est plus gros que les 12 jamais vus (6,6) ; contre M1
-la taille pèse beaucoup (entraînement 21 % < jamais vus 74 %, artefact de protocole). `scripts/phase7_detail.sh` refait la mesure à taille égale.
+## Conclusion H7 : CONFIRMÉE (mesure à taille égale, `scripts/phase7_detail.sh`)
+
+À taille de réseau égale (4 à 9 machines, contre M1, 3 graines), l'attaquant réussit autant sur les réseaux jamais vus que sur ceux
+de son entraînement :
+
+| Graine | Entraînement | Jamais vus | Écart |
+|---|---|---|---|
+| 0 | 71,9 % | 73,3 % | +1,4 pts |
+| 1 | 70,7 % | 67,5 % | -3,2 pts |
+| 2 | 77,1 % | 72,9 % | -4,2 pts |
+| Moyenne | 73,3 % | 71,2 % | -2,0 pts (IC95 ±7,5) |
+
+L'écart apparent 21 % / 74 % de la 7b venait de la taille des réseaux évalués (8,7 contre 6,6 machines), pas de la généralisation.
+
+**Le facteur de difficulté est la taille** : contre M1, réussite 100 % (4 à 6 machines), 85 % (7), 19 % (8), 3 % (9), 0 % (10),
+connus ou non. C'est la limite de capacité de l'attaquant actuel (MLP sur observation aplatie), cible de l'étape 2 (architecture graphe).
+
+Limites : 3 graines d'attaquant, 1 réseau jamais vu aux tailles 5 et 9 (détail par taille indicatif, comparaison globale solide) ;
+valable contre M1 et pour au plus 12 machines, pas encore contre le défenseur appris honnête.
+Données brutes : `docs/resultats/phase7_*.jsonl`.

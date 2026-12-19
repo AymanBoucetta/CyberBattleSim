@@ -36,3 +36,10 @@ Règle : on note ici ce qui est fait, ce qui est décidé, et surtout **ce qui a
 - 5 graines : le bruit d'un run à l'autre est d'environ ±10 points sur le taux de succès.
 - L'échelle de défenseurs est calibrée avec l'agent scripté cred-lookup, pas avec l'agent appris.
 - Dans la vidéo explicative, le réseau de neurones est une illustration (poids aléatoires), pas ton agent ; le point à 0 pas des courbes est un point d'ancrage.
+
+
+## 2026-12-19 : phases 6b bis et 7
+- **6b bis (jeu corrigé, cooldown 16)** : le co-entraînement s'effondre à nouveau (H5 et H6 rejetées : -31,5 et -61,5 points, p = 0,018 et 0,0002). La matrice croisée montre que l'attaquant de départ bat TOUS les défenseurs (jusqu'à 70 %) : ce n'est pas un défenseur imbattable, c'est le processus de co-entraînement qui effondre la politique de l'attaquant. Résultat négatif solide : la bonne recette reste un adversaire fixe et fort. Branche close.
+- **7a / 7b** : un seul attaquant entraîné sur 24 réseaux générés réussit 98,8 % (sans défenseur) et 73,8 % (contre M1) sur des réseaux jamais vus, contre 94,3 % et 14,3 % pour le scripté (p = 0,16 puis 0,004).
+- **Piège évité** : l'entraînement (21 %) semblait plus bas que l'inconnu (74 %) ; c'était la taille des réseaux évalués. À taille égale l'écart est de -2,0 points (±7,5) : H7 confirmée.
+- **Mur identifié** : au-delà de 8 machines l'attaquant échoue (3 % à 9, 0 % à 10) : cible de l'étape 2.
